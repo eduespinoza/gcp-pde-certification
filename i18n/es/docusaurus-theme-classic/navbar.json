@@ -19,8 +19,12 @@
     "message": "Hoja de Referencia",
     "description": "Navbar item with label Cheat Sheet"
   },
+  "item.label.Exam Simulator": {
+    "message": "Simulador de Examen",
+    "description": "Navbar item with label Exam Simulator"
+  },
   "item.label.Mock Exams": {
-    "message": "Exámenes de Práctica",
+    "message": "Simulacros",
     "description": "Navbar item with label Mock Exams"
   }
 }

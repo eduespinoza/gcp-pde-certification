@@ -83,8 +83,10 @@ const sidebars = {
       collapsed: false,
       items: [
         'exam-prep/master-cheat-sheet',
+        'exam-prep/official-diagnostic',
         'exam-prep/mock-exam-1',
         'exam-prep/mock-exam-2',
+        'exam-prep/mock-exam-3',
       ],
     },
   ],

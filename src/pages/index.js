@@ -12,7 +12,7 @@ const translations = {
     heroSubtitle: 'The definitive master curriculum, architecture blueprints, SQL/Beam code patterns, decision trees, and scenario practice exams designed to get you certified.',
     startBtn: '🚀 Start Full Curriculum',
     cheatBtn: '📋 Master Cheat Sheet',
-    practiceBtn: '📝 Practice Exam',
+    practiceBtn: '🎯 Exam Simulator (170 Qs)',
     modulesHeading: 'Curriculum Modules (100% Exam Guide Mapping)',
     modulesDesc: 'Each module includes in-depth conceptual architecture, service mechanics, code snippets, decision matrices, and practice scenarios with complete explanations.',
     lessonsLabel: 'Lessons',
@@ -79,12 +79,12 @@ const translations = {
         lessons: 4,
       },
       {
-        title: 'Exam Toolkit & Practice Mock Exams',
-        weight: 'Full Simulation',
+        title: 'Exam Simulator & Certification Mock Exams',
+        weight: '170 Exam Qs',
         badge: 'Exam Prep',
-        description: 'Comprehensive 10-second service matcher, CLI cheat sheet (bq, gcloud, gsutil), and 100+ scenario practice questions across two full mock exams with distractor rationale.',
-        link: '/docs/exam-prep/mock-exam-1',
-        lessons: 3,
+        description: 'Timed 2-hour certification simulator with Official Diagnostic (20 Qs), 3 full 50-question Mock Exams (incl. Boss Mode & Choose TWO), domain analytics, and Custom Drill Builder.',
+        link: '/exam-simulator',
+        lessons: 5,
       },
     ],
   },
@@ -96,7 +96,7 @@ const translations = {
     heroSubtitle: 'El currículo maestro definitivo: planos de arquitectura, patrones de código SQL/Beam, árboles de decisión y exámenes de práctica con escenarios diseñados para que obtengas tu certificación.',
     startBtn: '🚀 Comenzar el Currículo Completo',
     cheatBtn: '📋 Hoja de Referencia Maestra',
-    practiceBtn: '📝 Examen de Práctica',
+    practiceBtn: '🎯 Simulador de Examen (170 Pregs)',
     modulesHeading: 'Módulos del Currículo (100% Mapeo de la Guía del Examen)',
     modulesDesc: 'Cada módulo incluye arquitectura conceptual en profundidad, mecánicas de servicios, fragmentos de código, matrices de decisión y escenarios de práctica con explicaciones completas.',
     lessonsLabel: 'Lecciones',
@@ -163,12 +163,12 @@ const translations = {
         lessons: 4,
       },
       {
-        title: 'Toolkit del Examen y Exámenes de Práctica',
-        weight: 'Simulación Completa',
+        title: 'Simulador de Examen y Simulacros Oficiales',
+        weight: '170 Pregs Reales',
         badge: 'Preparación',
-        description: 'Selector rápido de servicios en 10 segundos, hoja de referencia CLI (bq, gcloud, gsutil), y más de 100 preguntas de práctica con análisis exhaustivo de distractores.',
-        link: '/docs/exam-prep/mock-exam-1',
-        lessons: 3,
+        description: 'Simulador cronometrado de 2 horas con Diagnóstico Oficial (20 Qs), 3 Simulacros completos de 50 preguntas (incl. Modo Jefe y Selección Múltiple), analítica por dominio y Generador de Tests.',
+        link: '/exam-simulator',
+        lessons: 5,
       },
     ],
   },
@@ -206,7 +206,7 @@ export default function Home() {
             </Link>
             <Link
               className="button button--outline button--success button--lg"
-              to="/docs/exam-prep/practice-exam-questions">
+              to="/exam-simulator">
               {t.practiceBtn}
             </Link>
           </div>
