@@ -173,17 +173,63 @@ Modern data engineering pipelines incorporate machine learning enrichment direct
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+---
 
-### Scenario:
-A ride-sharing application streams GPS location events from millions of driver mobile devices into Cloud Pub/Sub. The data engineering team must calculate the average driver speed over 10-minute intervals evaluated every 2 minutes. Because mobile phones regularly enter tunnels and lose cellular connectivity, GPS data packets frequently arrive up to 15 minutes late. The business intelligence team requires accurate aggregate statistics, and late-arriving points must update the corresponding historical averages.
+## 🎯 Exam Practice Scenario Checkpoints
 
-**How should you design the Dataflow pipeline windowing and triggering logic?**
+<Quiz
+  id="m2-l2-q1"
+  domain="Domain 2: Ingesting & Processing"
+  question="A ride-sharing application streams GPS location events from millions of driver mobile devices into Cloud Pub/Sub. The data engineering team must calculate the average driver speed over 10-minute intervals evaluated every 2 minutes. Because mobile phones regularly enter tunnels and lose cellular connectivity, GPS data packets frequently arrive up to 15 minutes late. The business intelligence team requires accurate aggregate statistics, and late-arriving points must update the corresponding historical averages. How should you design the Dataflow pipeline windowing and triggering logic?"
+  options={[
+    "A. Use Fixed (Tumbling) windows of 10 minutes with processing-time triggers and zero allowed lateness.",
+    "B. Use Sliding windows of 10-minute duration with a 2-minute slide period, event-time watermarking, and an allowed lateness of at least 15 minutes with accumulation mode.",
+    "C. Use Session windows with a 15-minute gap duration and write outputs directly to Cloud Storage.",
+    "D. Ingest data directly into BigQuery via batch streaming inserts and run a cron query every 2 minutes."
+  ]}
+  correctAnswer="B"
+  explanation="Evaluating 10-minute intervals every 2 minutes requires a Sliding (Hopping) window. Mobile devices traversing dead zones generate late data in event time; pairing event-time watermarking with an allowed lateness of 15+ minutes and Accumulation mode ensures late records update historical averages."
+  distractors={{
+    A: "Fixed windows do not overlap and cannot compute 2-minute sliding averages. Processing-time triggers ignore the actual time of event generation.",
+    C: "Session windows group by periods of activity separated by gaps; they do not calculate periodic sliding interval averages.",
+    D: "Batch streaming inserts followed by cron queries create heavy query slot contention and cannot handle event-time watermarking."
+  }}
+/>
 
-- **A.** Use Fixed (Tumbling) windows of 10 minutes with processing-time triggers and zero allowed lateness.
-- **B.** Use Sliding windows of 10-minute duration with a 2-minute slide period, event-time watermarking, and an allowed lateness of at least 15 minutes with accumulation mode.
-- **C.** Use Session windows with a 15-minute gap duration and write outputs directly to Cloud Storage.
-- **D.** Ingest data directly into BigQuery via batch streaming inserts and run a cron query every 2 minutes.
+<Quiz
+  id="m2-l2-q2"
+  domain="Domain 2: Ingesting & Processing"
+  question="A data engineer needs to deploy a bug fix to the parsing logic of an active, production Apache Beam streaming pipeline running on Cloud Dataflow. The pipeline maintains hours of accumulated windowed state and unacknowledged messages. What deployment strategy applies the code fix without losing in-flight state or dropping incoming Pub/Sub messages?"
+  options={[
+    "A. Deploy the updated pipeline with the '--update' pipeline option, ensuring the Job Name and transform names match the running job.",
+    "B. Cancel the active pipeline job from the Cloud Console and deploy the replacement job immediately.",
+    "C. Drain the active pipeline and purge the Pub/Sub subscription.",
+    "D. Delete the Dataflow worker Compute Engine VMs in the cloud console."
+  ]}
+  correctAnswer="A"
+  explanation="Dataflow supports in-place job updates via `--update`. Dataflow validates DAG compatibility and safely carries forward in-flight messages and buffered window state to the new pipeline version without downtime or data loss."
+  distractors={{
+    B: "Canceling a job immediately halts workers and permanently discards buffered in-flight state.",
+    C: "Purging the Pub/Sub subscription permanently destroys unacknowledged messages.",
+    D: "Terminating worker VMs triggers Dataflow's self-healing autoscaling to recreate VMs, disrupting the pipeline without updating the code."
+  }}
+/>
 
-> **Correct Answer: B**  
-> **Explanation**: The business requires evaluating 10-minute windows every 2 minutes, which is the definition of a **Sliding (Hopping) window** (10-minute duration, 2-minute slide). Mobile devices going through tunnels generate late-arriving data in event time; therefore, using **event-time watermarking** combined with an **allowed lateness of 15+ minutes** ensures late records are not dropped, but rather update the window aggregates via accumulation mode.
+<Quiz
+  id="m2-l2-q3"
+  domain="Domain 2: Ingesting & Processing"
+  question="An Apache Beam streaming pipeline processes 50,000 transactions per second. For each transaction, the pipeline must lookup customer loyalty tier information stored in a slow-changing table in Cloud Storage. Querying an external database inside the DoFn causes extreme worker throttling. How should this lookup be architected?"
+  options={[
+    "A. Pass the loyalty tier dataset into the ParDo transform as a Beam Side Input (PCollectionView as a Dict).",
+    "B. Increase the JDBC connection pool size on the database to 100,000 connections.",
+    "C. Write all transactions to worker local SSD disks.",
+    "D. Hardcode customer records in the Python source script."
+  ]}
+  correctAnswer="A"
+  explanation="Beam Side Inputs allow streaming transforms to access auxiliary, slow-changing reference data. The side input data is broadcast and cached across workers, eliminating millions of external network round-trips."
+  distractors={{
+    B: "Opening tens of thousands of database connections from autoscaling worker VMs exhausts database memory and causes database crashes.",
+    C: "Worker local disks are ephemeral, isolated to single VMs, and not shared across workers.",
+    D: "Hardcoding records in source code requires full redeployments whenever customer loyalty tiers update."
+  }}
+/>

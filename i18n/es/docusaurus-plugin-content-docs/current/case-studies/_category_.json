@@ -1,0 +1,9 @@
+{
+  "label": "🏢 Casos de Estudio Empresariales Reales",
+  "position": 7,
+  "collapsed": false,
+  "link": {
+    "type": "generated-index",
+    "description": "Arquitecturas completas de extremo a extremo que reflejan los casos de estudio del examen de Google Cloud con compensaciones tecnológicas explícitas, planos de código y justificación de decisiones."
+  }
+}

@@ -114,20 +114,61 @@ gcloud dataproc batches submit pyspark gs://my-scripts/cleanse_lake.py \
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A data science organization stores 3 PB of raw and curated data in Apache Parquet format in Google Cloud Storage. The Chief Compliance Officer mandates that:
-1. Analysts must only be able to query records relevant to their respective geographic sales territories (Row-level security).
-2. Credit card numbers stored in the Parquet files must be masked for non-finance users (Column-level data masking).
-3. The data scientists must continue running Spark and BigQuery queries on the raw Parquet files without duplicating data into proprietary storage.
+<Quiz
+  id="m3-l3-q1"
+  domain="Domain 3: Storing Data"
+  question="A data science organization stores 3 PB of raw and curated data in Apache Parquet format in Google Cloud Storage. The Chief Compliance Officer mandates that: 1) Analysts must only query records relevant to their geographic territories (Row-level security), 2) Credit card numbers must be masked for non-finance users (Column-level data masking), and 3) Data scientists must continue running Spark and BigQuery queries without duplicating data into proprietary storage. Which architecture meets all requirements?"
+  options={[
+    "A. Ingest all Parquet files into standard BigQuery managed tables and delete the files from GCS.",
+    "B. Implement BigLake tables over the GCS Parquet files, define BigQuery row-level access policies, and apply Dataplex taxonomy policy tags for column-level masking.",
+    "C. Create separate GCS buckets for each geographic territory and duplicate filtered files using Cloud Functions.",
+    "D. Rely on POSIX file permissions on Cloud Storage to restrict directory access."
+  ]}
+  correctAnswer="B"
+  explanation="BigLake extends BigQuery's enterprise governance—including Row-Level Security (RLS), Column-Level Security (CLS), and dynamic data masking—directly to open table formats (Parquet, ORC, Iceberg) in Cloud Storage without copying data, while allowing both Spark (via BigQuery Storage Read API / BigLake connector) and BigQuery to share one governed view."
+  distractors={{
+    A: "Moving data strictly into managed BigQuery tables and deleting GCS Parquet violates the requirement to query open GCS files with Spark without duplicating or locking data.",
+    C: "Manually splitting buckets and duplicating filtered copies via Cloud Functions creates massive storage bloat, consistency bugs, and cannot mask individual columns dynamically.",
+    D: "Cloud Storage is an object store without POSIX directory permissions or row/column-level evaluation capabilities."
+  }}
+/>
 
-**Which architecture meets all compliance and query requirements?**
+<Quiz
+  id="m3-l3-q2"
+  domain="Domain 3: Storing Data"
+  question="A financial lakehouse stores Hive-partitioned Parquet files in Cloud Storage following gs://lake-bucket/transactions/year=2026/month=11/day=20/*.parquet. When querying a single day of transactions via BigQuery BigLake external tables, queries scan the entire 500 TB bucket instead of only that day's files. What configuration change fixes this?"
+  options={[
+    "A. Rename the folders to remove the key=value Hive syntax.",
+    "B. Specify hive_partition_uri_prefix and set hive_partitioning_mode in the BigLake external table definition.",
+    "C. Move all files into the Cloud Storage Archive class so metadata scans run faster.",
+    "D. Enable BigQuery BI Engine without changing the external table definition."
+  ]}
+  correctAnswer="B"
+  explanation="When defining a BigLake or external table over Hive-partitioned directories, you must specify hive_partitioning_mode (AUTO or CUSTOM) along with hive_partition_uri_prefix (the root path before key=value segments). This registers year, month, and day as virtual partition columns so BigQuery prunes non-matching GCS prefixes before reading any Parquet files."
+  distractors={{
+    A: "Removing key=value syntax breaks Hive partitioning detection entirely.",
+    C: "Storage class (Standard vs Archive) does not perform file path pruning and Archive adds retrieval charges.",
+    D: "BI Engine accelerates queries on cached tables/sub-queries but does not fix missing partition pruning metadata on external GCS scans."
+  }}
+/>
 
-- **A.** Ingest all Parquet files into standard BigQuery managed tables and delete the files from GCS.
-- **B.** Implement BigLake tables over the GCS Parquet files, define BigQuery row-level access policies, and apply Dataplex taxonomy policy tags for column-level masking.
-- **C.** Create separate GCS buckets for each geographic territory and duplicate filtered files using Cloud Functions.
-- **D.** Rely on POSIX file permissions on Cloud Storage to restrict directory access.
-
-> **Correct Answer: B**  
-> **Explanation**: **BigLake** extends BigQuery's enterprise governance—including Row-Level Security (RLS), Column-Level Security (CLS), and dynamic data masking—directly to open table formats (Parquet, ORC, Iceberg) in Cloud Storage without copying the data into BigQuery. Cloud Storage alone (Options C and D) only supports bucket-level or object-level ACLs/IAM and cannot evaluate row filters or column masks.
+<Quiz
+  id="m3-l3-q3"
+  domain="Domain 3: Storing Data"
+  question="A retail enterprise maintains an open data lake in Cloud Storage and wants ACID transactions, schema evolution, and time-travel rollbacks on files stored in GCS, while enabling BigQuery, Spark, and Trino engines to read and write the same tables interchangeably without vendor lock-in. Which table format and GCP capability should they standardize on?"
+  options={[
+    "A. Raw CSV files stored with Cloud Storage Object Versioning enabled.",
+    "B. BigLake tables for Apache Iceberg stored in Cloud Storage.",
+    "C. Uncompressed JSON lines files queried via standard BigQuery Federated Views.",
+    "D. Cloud Bigtable snapshots exported to Avro daily."
+  ]}
+  correctAnswer="B"
+  explanation="Apache Iceberg is an open table format providing ACID transactions, partition evolution, schema evolution, and time travel on object storage. BigQuery supports BigLake tables for Apache Iceberg (including BigQuery metastore-managed Iceberg tables), enabling BigQuery, Spark, and other open engines to read/write open Parquet files in GCS with warehouse-grade semantics."
+  distractors={{
+    A: "CSV with GCS Object Versioning does not provide table-level ACID transactions, schema evolution, or multi-engine metadata snapshots.",
+    C: "JSON lines files lack columnar compression, ACID transactional consistency, and snapshot isolation.",
+    D: "Daily Avro exports from Bigtable are static snapshots and do not provide transactional open lakehouse read/write capabilities."
+  }}
+/>

@@ -88,17 +88,61 @@ To protect against runaway cloud costs:
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A streaming Dataflow pipeline consumes messages from Cloud Pub/Sub and writes analytical records to Cloud Bigtable. At 14:00, operational alarms fire: the **Pub/Sub oldest unacknowledged message age** metric is rising rapidly, and Dataflow system latency has increased from 2 seconds to 35 minutes. When inspecting Cloud Monitoring, you observe that the Dataflow worker VMs have reached the configured `--maxNumWorkers` limit, with 95% CPU utilization across all workers.
+<Quiz
+  id="m5-l4-q1"
+  domain="Domain 5: Operations & Reliability"
+  question="A streaming Dataflow pipeline consumes messages from Cloud Pub/Sub and writes analytical records to Cloud Bigtable. At 14:00, operational alarms fire: Pub/Sub oldest unacknowledged message age rises rapidly, Dataflow system latency jumps from 2 seconds to 35 minutes, and Dataflow worker VMs have reached `--maxNumWorkers` at 95% CPU utilization. What is the first diagnostic step and recommended remediation?"
+  options={[
+    "A. Delete the Pub/Sub topic and re-create it.",
+    "B. Inspect Cloud Bigtable CPU utilization and write latency metrics in Cloud Monitoring; if Bigtable is throttled or hot-spotting, add Bigtable nodes or fix row-key hashing, and increase Dataflow `--maxNumWorkers`.",
+    "C. Switch Dataflow to DirectRunner.",
+    "D. Grant the Dataflow service account `roles/owner` permissions."
+  ]}
+  correctAnswer="B"
+  explanation="Rising Pub/Sub backlog age and Dataflow system lag alongside saturated worker CPUs signals backpressure or sink throttling. When writing to Cloud Bigtable, sink throttling (100% CPU or key hot-spotting) backs up Dataflow workers in memory, spiking CPU and lag. Inspecting Bigtable metrics and scaling nodes/fixing row keys clears the bottleneck."
+  distractors={{
+    A: "Deleting the Pub/Sub topic permanently drops unread production messages without fixing sink throttling.",
+    C: "DirectRunner executes single-machine local testing and cannot scale to production streaming volumes.",
+    D: "Permission elevation (`roles/owner`) violates least privilege and does not solve compute or Bigtable sink capacity saturation."
+  }}
+/>
 
-**What is the first diagnostic step and recommended remediation?**
+<Quiz
+  id="m5-l4-q2"
+  domain="Domain 5: Operations & Reliability"
+  question="BigQuery finance analysts report that daily reporting queries occasionally spike to 40 minutes of execution time even though they process very little data. You need to inspect historical job metadata across the project—specifically finding queries with the highest slot wait times (`first_stage_wait_ms`), total slot milliseconds, and bytes billed over the past 14 days using SQL. Which system view should you query?"
+  options={[
+    "A. `SELECT * FROM \`region-us\`.INFORMATION_SCHEMA.JOBS_BY_PROJECT`",
+    "B. `SELECT * FROM \`my_dataset\`.__TABLES__`",
+    "C. Cloud Storage Object Lifecycle logs.",
+    "D. `SHOW PROCESSLIST;` in Cloud Spanner."
+  ]}
+  correctAnswer="A"
+  explanation="`region-<REGION>.INFORMATION_SCHEMA.JOBS_BY_PROJECT` provides rich per-job telemetry (total_slot_ms, total_bytes_billed, job_stages, wait times, user_email) across all queries in the project, allowing engineers to diagnose slot contention, skew, and expensive rogue queries directly in SQL."
+  distractors={{
+    B: "`__TABLES__` only returns static storage row counts and byte sizes of tables inside one dataset, not execution telemetry or wait times.",
+    C: "Cloud Storage lifecycle logs only track object class transitions and deletions in GCS buckets.",
+    D: "Cloud Spanner process lists track relational OLTP transactions, not BigQuery analytical job slots."
+  }}
+/>
 
-- **A.** Delete the Pub/Sub topic and re-create it.
-- **B.** Inspect Cloud Bigtable CPU utilization and write latency metrics in Cloud Monitoring; if Bigtable is throttled or hot-spotting, add Bigtable nodes or review the row-key design, and increase Dataflow `--maxNumWorkers`.
-- **C.** Switch Dataflow to DirectRunner.
-- **D.** Grant the Dataflow service account `roles/owner` permissions.
-
-> **Correct Answer: B**  
-> **Explanation**: A rise in Pub/Sub backlog age and Dataflow system lag alongside maxed-out worker CPU indicates that the pipeline is blocked. In streaming architectures writing to Cloud Bigtable, sink throttling (e.g. Bigtable CPU reaching 100% or hot-spotting due to poor row-key hashing) causes Dataflow workers to back up and queue records in memory, driving up CPU and lag. Checking Bigtable metrics and scaling capacity / fixing key hotspots clears the bottleneck.
+<Quiz
+  id="m5-l4-q3"
+  domain="Domain 5: Operations & Reliability"
+  question="Another team notices their streaming Dataflow job writing from Pub/Sub to BigQuery exhibits increasing `data_watermark_age` (growing lag), EXCEPT Dataflow worker CPU utilization is near 10% and `--maxNumWorkers` has not been reached. What is the most probable root cause?"
+  options={[
+    "A. Workers are I/O-bound or blocked waiting on downstream synchronous calls/BigQuery streaming buffer backpressure, or a stuck stateful DoFn / external API timeout rather than compute-bound CPU.",
+    "B. Cloud Composer is out of Celery worker slots.",
+    "C. BigQuery tables have automatically transitioned to Coldline storage.",
+    "D. Pub/Sub automatically deleted messages after 5 minutes."
+  ]}
+  correctAnswer="A"
+  explanation="Increasing watermark lag paired with very low CPU (~10%) indicates workers are blocked waiting rather than actively crunching data. Common causes include slow external API calls inside `DoFn`, BigQuery streaming quota/rate throttling without sufficient parallelism, or a single hot key in a stateful `DoFn` / `GroupByKey` stalling watermark advancement."
+  distractors={{
+    B: "Once Dataflow streaming is running, it runs continuously on GCE VMs independently of Cloud Composer Celery workers.",
+    C: "BigQuery long-term storage pricing is strictly a billing discount after 90 days; it has zero impact on streaming ingestion availability or latency.",
+    D: "Pub/Sub default message retention is 7 days (configurable up to 31 days), not 5 minutes."
+  }}
+/>

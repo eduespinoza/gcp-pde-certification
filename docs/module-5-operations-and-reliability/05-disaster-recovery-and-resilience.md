@@ -75,24 +75,68 @@ graph TD
 
 | Storage Service | Replication Mechanism | Failover Characteristics | RPO / RTO Profile |
 | :--- | :--- | :--- | :--- |
-| **Cloud SQL HA** | Synchronous block-level persistent disk replication between two zones in the same region. | Automatic failover within 60–120 seconds. DNS endpoint reroutes seamlessly. | **RPO = 0** (Zero data loss across zones) / **RTO $\approx$ 1-2 minutes**. |
+| **Cloud SQL HA** | Synchronous block-level persistent disk replication between two zones in the same region. | Automatic failover within 60–120 seconds. DNS endpoint reroutes seamlessly. | **RPO = 0** (Zero data loss across zones) / **RTO ≈ 1–2 minutes**. |
 | **Cloud Spanner** | Synchronous multi-region / multi-zone Paxos quorum consensus with TrueTime atomic clocks. | Instant transparent failover. If a zone or region fails, remaining quorum continues serving transactions. | **RPO = 0** / **RTO = 0** (Instant, continuous availability 99.999% SLA). |
-| **Cloud Bigtable** | Asynchronous multi-cluster replication across zones or regions. | Multi-cluster Anycast routing automatically reroutes traffic to healthy cluster. | **RPO $\approx$ seconds** (asynchronous lag) / **RTO $\approx$ 0** (instant traffic diversion). |
+| **Cloud Bigtable** | Asynchronous multi-cluster replication across zones or regions. | Multi-cluster Anycast routing automatically reroutes traffic to healthy cluster. | **RPO ≈ seconds** (asynchronous lag) / **RTO ≈ 0** (instant traffic diversion). |
 | **Cloud Memorystore (Redis)** | High Availability tier with master and read replicas across zones. | Automatic failover to replica in ~30 seconds. | In-memory cache recovery. |
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-At 10:15 AM, an ETL deployment script accidentally ran with an inverted filter, truncating and corrupting the main `customer_loyalty` table in BigQuery. The table contains 50 TB of data and is queried by operational APIs 24/7. The lead engineer must restore the table to its exact state as of 10:00 AM this morning with the absolute minimum downtime and without paying to re-import the entire 50 TB from backup archives in Cloud Storage.
+<Quiz
+  id="m5-l5-q1"
+  domain="Domain 5: Operations & Reliability"
+  question="At 10:15 AM, an ETL deployment script accidentally ran with an inverted filter, truncating and corrupting the main 50 TB `customer_loyalty` table in BigQuery queried by operational APIs 24/7. The lead engineer must restore the table to its exact state as of 10:00 AM this morning with minimal downtime and without re-importing 50 TB from Cloud Storage backup archives. What is the fastest and most cost-effective solution?"
+  options={[
+    "A. Open a Google Cloud support ticket and request a tape backup restore.",
+    "B. Restore the table using BigQuery Time Travel by running a `CREATE OR REPLACE TABLE` query utilizing `FOR SYSTEM_TIME AS OF TIMESTAMP '2026-11-08 10:00:00 UTC'`.",
+    "C. Export Cloud Logging audit records and replay every SQL mutation manually.",
+    "D. Drop the dataset and redeploy empty schemas from Terraform."
+  ]}
+  correctAnswer="B"
+  explanation="BigQuery Time Travel retains table state history for up to 7 days (configurable 2–7 days). Executing `CREATE OR REPLACE TABLE` with `FOR SYSTEM_TIME AS OF` uses internal storage metadata pointers to restore all 50 TB to its exact pre-incident state in seconds with zero egress or GCS re-ingestion cost."
+  distractors={{
+    A: "Tape restores are slow legacy processes; self-service Time Travel takes seconds.",
+    C: "Audit logs capture job metadata and SQL strings, not row-level pre-mutation data blocks.",
+    D: "Terraform recreates empty table schemas, losing all 50 TB of customer loyalty records."
+  }}
+/>
 
-**What is the fastest and most cost-effective solution?**
+<Quiz
+  id="m5-l5-q2"
+  domain="Domain 5: Operations & Reliability"
+  question="An auditing regulation mandates preserving an immutable point-in-time recovery copy of a 100 TB BigQuery production table at the end of every month for 12 months—exceeding BigQuery's 7-day Time Travel window—while minimizing storage duplication costs. Most rows change only 2% month-over-month. Which BigQuery feature should you automate?"
+  options={[
+    "A. BigQuery Table Snapshots (`CREATE SNAPSHOT TABLE ...`) taken monthly with a 365-day expiration.",
+    "B. Full `CREATE TABLE ... AS SELECT *` clones scheduled monthly.",
+    "C. Exporting uncompressed CSV dumps to Cloud Storage Standard buckets.",
+    "D. Increasing Time Travel retention to 365 days."
+  ]}
+  correctAnswer="A"
+  explanation="BigQuery Table Snapshots store lightweight, read-only point-in-time references indefinitely (beyond the 7-day Time Travel cap). Snapshots only bill storage for changed/deleted bytes relative to the base table—so with 2% monthly churn, you only pay for the 2% deltas instead of duplicating 100 TB every month."
+  distractors={{
+    B: "Full CTAS copies duplicate 100 TB of base storage each month, multiplying storage costs 12x.",
+    C: "Exporting uncompressed CSVs to GCS Standard loses columnar compression and incurs high storage costs plus slow re-import RTO.",
+    D: "BigQuery Time Travel has a hard maximum window of 7 days (168 hours) and cannot be set to 365 days."
+  }}
+/>
 
-- **A.** Open a Google Cloud support ticket and request a tape backup restore.
-- **B.** Restore the table using BigQuery Time Travel by running a `CREATE OR REPLACE TABLE` query utilizing the `FOR SYSTEM_TIME AS OF TIMESTAMP '2026-11-08 10:00:00 UTC'` clause.
-- **C.** Export Cloud Logging audit records and replay every SQL mutation manually.
-- **D.** Drop the dataset and redeploy from Terraform.
-
-> **Correct Answer: B**  
-> **Explanation**: BigQuery **Time Travel** automatically tracks data mutations for up to 7 days. By querying the table with `FOR SYSTEM_TIME AS OF TIMESTAMP '2026-11-08 10:00:00 UTC'` into a `CREATE OR REPLACE TABLE` statement, the data engineer restores the table to its pristine pre-incident state in seconds using internal storage pointers without incurring external network transfer or manual log replay.
+<Quiz
+  id="m5-l5-q3"
+  domain="Domain 5: Operations & Reliability"
+  question="A payment processing backend relies on Cloud SQL for PostgreSQL and must guarantee zero data loss (RPO = 0) if an entire datacenter zone experiences a sudden power failure, with automated recovery inside the same region in roughly 60 seconds. Which Cloud SQL topology is required?"
+  options={[
+    "A. Single-zone Cloud SQL instance with daily automated backups enabled.",
+    "B. Cloud SQL High Availability (HA) configuration with synchronous persistent disk replication across two zones in the same region.",
+    "C. Cloud SQL with an asynchronous Read Replica in another continent.",
+    "D. Storing Cloud SQL binary backups exclusively in Archive storage."
+  ]}
+  correctAnswer="B"
+  explanation="Cloud SQL High Availability (HA) provisions a primary instance and a synchronous standby replica in a different zone within the same region. Every write commits synchronously to both zones' persistent disks (guaranteeing RPO = 0 upon single-zone loss) and triggers automatic failover in ~60–120 seconds."
+  distractors={{
+    A: "Automated backups happen once per day, risking up to 24 hours of data loss (RPO = 24h) and slower manual restore.",
+    C: "Read replicas use asynchronous replication, meaning recent committed transactions on the primary may be lost upon sudden zonal failure (RPO > 0).",
+    D: "Archive backups do not provide automated high-availability failover or RPO = 0."
+  }}
+/>

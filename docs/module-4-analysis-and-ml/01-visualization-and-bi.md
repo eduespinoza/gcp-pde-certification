@@ -112,18 +112,61 @@ flowchart TD
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A retail executive dashboard in Looker Studio connects directly to an unpartitioned 20 TB BigQuery table containing three years of order events. During morning executive briefings, over 50 managers open the dashboard simultaneously. The dashboard queries take over 45 seconds to load, repeatedly hit project slot quota limits, and incur massive on-demand query costs. The underlying order data is updated once every hour.
+<Quiz
+  id="m4-l1-q1"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="A retail executive dashboard in Looker Studio connects directly to an unpartitioned 20 TB BigQuery table containing three years of order events. During morning executive briefings, over 50 managers open the dashboard simultaneously, causing 45-second load times, slot contention, and high on-demand query costs. The underlying order data is updated hourly. Which architectural solution resolves latency, slot contention, and cost with minimal ongoing management?"
+  options={[
+    "A. Shard the orders table into 1,000 separate tables by store ID.",
+    "B. Partition the base table by date, cluster by store and product category, and allocate BigQuery BI Engine capacity for the analytics project.",
+    "C. Write a Python script to export the table to CSV files on Compute Engine disks every morning.",
+    "D. Migrate the entire 20 TB table to Cloud Memorystore for Redis."
+  ]}
+  correctAnswer="B"
+  explanation="Partitioning by date and clustering by store and product dramatically cuts the bytes scanned per query. Allocating BigQuery BI Engine reserves in-memory RAM cache that accelerates repetitive dashboard queries to sub-second latency while reducing BigQuery slot contention."
+  distractors={{
+    A: "Table sharding by store ID is a legacy anti-pattern that degrades metadata planning and cannot match native partitioning + BI Engine.",
+    C: "Daily CSV exports to Compute Engine disks are brittle, stale, and lack BigQuery SQL concurrency.",
+    D: "Cloud Memorystore for Redis cannot execute multi-column analytical SQL aggregations over 20 TB of relational event data cost-effectively."
+  }}
+/>
 
-**Which combination of actions resolves the latency, slot contention, and cost issues with minimal ongoing management? (Choose two)**
+<Quiz
+  id="m4-l1-q2"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="An analyst team builds a BI dashboard that runs complex daily rollups joining 5 billion event rows across a 30-day window. The underlying source table receives continuous streaming inserts every minute. You want users to see strictly up-to-date aggregated metrics while querying only pre-aggregated results without maintaining custom ETL pipelines or rewriting existing Looker SQL queries against the base table. What should you create?"
+  options={[
+    "A. A BigQuery Standard View that caches nothing.",
+    "B. A BigQuery Materialized View with enable_refresh = true and automatic query rewrite.",
+    "C. A nightly Cloud Composer DAG executing CREATE OR REPLACE TABLE.",
+    "D. A Cloud Storage Parquet export refreshed weekly."
+  ]}
+  correctAnswer="B"
+  explanation="BigQuery Materialized Views precompute aggregations incrementally in the background (combining cached results with live un-aggregated deltas automatically) and support smart tuning / query rewrite—meaning queries targeting the base table transparently use the materialized view for sub-second speed and guaranteed freshness."
+  distractors={{
+    A: "Standard Views do not store precomputed results and re-execute the full 5-billion-row aggregation on every dashboard refresh.",
+    C: "Nightly batch tables become stale between runs and require rewriting queries if smart rewrite is absent.",
+    D: "Weekly GCS Parquet exports fail the requirement for up-to-date streaming metrics."
+  }}
+/>
 
-- **A.** Shard the orders table into 1,000 separate tables by store ID.
-- **B.** Partition the base table by date and cluster by store and product category.
-- **C.** Enable and allocate **BigQuery BI Engine** capacity for the analytics project.
-- **D.** Write a Python script to export the table to CSV files on Compute Engine disks every morning.
-- **E.** Migrate the entire table to Cloud Memorystore for Redis.
-
-> **Correct Answers: B and C**  
-> **Explanation**: Partitioning by date and clustering by frequently filtered dashboard dimensions (store and product) dramatically cuts the volume of data scanned by BigQuery. Allocating **BigQuery BI Engine** memory caches the frequently queried dashboard fields in ultra-fast RAM, delivering sub-second response times for dozens of concurrent Looker Studio users while drastically reducing slot consumption. Table sharding (Option A) and exporting to CSV (Option D) are anti-patterns, while Redis (Option E) cannot perform complex multi-column SQL aggregations over 20 TB of tabular data.
+<Quiz
+  id="m4-l1-q3"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="Junior analysts in a self-service BigQuery project frequently forget partition filters on multi-petabyte tables, causing runaway On-Demand query bills. You want an immediate safety guardrail enforced on the client or API call that automatically aborts any query estimated to scan more than 50 GB before incurring charges. Which BigQuery control should you enforce?"
+  options={[
+    "A. Set maximum_bytes_billed (Maximum Bytes Billed) to 50 GB on client jobs or user query settings.",
+    "B. Enable require_partition_filter = false on all tables.",
+    "C. Switch all analysts to BigQuery Standard Views with SELECT *.",
+    "D. Configure Cloud Armor rate limiting on the Looker Studio VPC."
+  ]}
+  correctAnswer="A"
+  explanation="Setting maximum_bytes_billed (e.g., via --maximum_bytes_billed in bq CLI or job configuration) causes BigQuery to perform a dry-run byte estimate prior to execution and fail the query immediately with zero cost if the estimated bytes scanned exceed the threshold. Additionally, setting require_partition_filter = true on tables enforces partition predicates."
+  distractors={{
+    B: "Setting require_partition_filter = false disables partition-filter enforcement, worsening accidental full table scans.",
+    C: "Standard Views execute the underlying SELECT and still bill full bytes scanned.",
+    D: "Cloud Armor inspects HTTP traffic at load balancers and has no awareness of BigQuery byte estimates."
+  }}
+/>

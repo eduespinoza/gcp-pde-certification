@@ -178,20 +178,63 @@ graph TD
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+---
 
-### Scenario:
-A financial services company needs to build a real-time fraud detection pipeline on Google Cloud. The system must process credit card transactions ingested through Cloud Pub/Sub, cleanse data using Cloud Dataflow, and write analytical aggregates to BigQuery. Regulatory auditors require that:
-1. Cardholder PAN numbers must never appear in plaintext in BigQuery.
-2. Analytics teams must still be able to join transaction events by individual cardholder accounts across multiple daily tables.
-3. The encryption keys protecting the stored tables must be managed by the customer with an automatic 30-day rotation, and the security officer must be able to revoke key access instantly.
+## 🎯 Exam Practice Scenario Checkpoints
 
-**Which architectural approach fulfills all requirements?**
+<Quiz
+  id="m1-l1-q1"
+  domain="Domain 1: Security & Compliance"
+  question="A financial services company needs to build a real-time fraud detection pipeline on Google Cloud. The system processes credit card transactions ingested through Cloud Pub/Sub, cleanses data using Cloud Dataflow, and writes analytical aggregates to BigQuery. Regulatory auditors require that: (1) Cardholder PAN numbers must never appear in plaintext in BigQuery; (2) Analytics teams must still be able to join transaction events by individual cardholder accounts across multiple daily tables; (3) The encryption keys protecting the stored tables must be managed by the customer with an automatic 30-day rotation, and the security officer must be able to revoke key access instantly. Which architectural approach fulfills all requirements?"
+  options={[
+    "A. Store PAN in plaintext, enable BigQuery Google-managed default encryption, and grant analysts roles/bigquery.dataViewer.",
+    "B. De-identify PAN in Dataflow using Cloud DLP with crypto-deterministic format-preserving tokenization; store BigQuery datasets using Customer-Managed Encryption Keys (CMEK) configured in Cloud KMS with an automated 30-day rotation schedule.",
+    "C. Use Customer-Supplied Encryption Keys (CSEK) on BigQuery tables, and hash PAN with SHA-256 without a cryptographic salt.",
+    "D. Mask PAN digits with string replace in Dataflow and use Cloud KMS asymmetric signing keys."
+  ]}
+  correctAnswer="B"
+  explanation="Crypto-deterministic tokenization in Cloud DLP replaces the sensitive PAN with a surrogate token that preserves data format and uniqueness, enabling analytical joins across datasets without leaking the original cardholder PAN. CMEK in Cloud KMS gives the customer complete authority to rotate keys every 30 days and instantly revoke access by disabling the key."
+  distractors={{
+    A: "Default Google-managed keys do not provide customer key rotation control or instant manual revocation, and storing plaintext PAN violates PCI-DSS.",
+    C: "CSEK is not supported for BigQuery (only GCS and Compute Engine persistent disks), and bare SHA-256 without salt is vulnerable to rainbow table attacks.",
+    D: "Asymmetric signing keys cannot perform symmetric block data encryption, and string masking destroys cardholder uniqueness needed for cross-table joins."
+  }}
+/>
 
-- **A.** Store PAN in plaintext, enable BigQuery Google-managed default encryption, and grant analysts `roles/bigquery.dataViewer`.
-- **B.** De-identify PAN in Dataflow using Cloud DLP with deterministic cryptographic tokenization (crypto-deterministic format-preserving encryption); store BigQuery datasets using Customer-Managed Encryption Keys (CMEK) configured in Cloud KMS with a 30-day rotation schedule.
-- **C.** Use Customer-Supplied Encryption Keys (CSEK) on BigQuery tables, and hash PAN with SHA-256 without a cryptographic salt.
-- **D.** Mask PAN digits with string replace in Dataflow and use Cloud KMS asymmetric signing keys.
+<Quiz
+  id="m1-l1-q2"
+  domain="Domain 1: Security & Compliance"
+  question="A healthcare organization wants to prevent data exfiltration from BigQuery datasets containing patient diagnoses. An employee with valid service account credentials must be prevented from copying data to a personal Google Cloud Storage bucket or querying the dataset from outside authorized networks. Which security control should be implemented?"
+  options={[
+    "A. Create a VPC Service Controls (VPC-SC) service perimeter enclosing the BigQuery and Cloud Storage APIs, and configure an access level restricting traffic to corporate IP ranges.",
+    "B. Grant the service account the primitive Viewer role.",
+    "C. Configure Cloud NAT for all worker subnets.",
+    "D. Rely on BigQuery data export audit logs."
+  ]}
+  correctAnswer="A"
+  explanation="VPC Service Controls establishes a cryptographic and network boundary around Google Cloud services. Even if a user or service account has legitimate IAM read permissions, any attempt to copy data across the perimeter to an unauthorized external project or from an unauthorized IP address is strictly blocked."
+  distractors={{
+    B: "The Viewer role still permits reading and copying data to external projects if no perimeter is present.",
+    C: "Cloud NAT provides outbound internet connectivity for private VMs; it does not restrict API data exfiltration.",
+    D: "Audit logs provide detective visibility after an exfiltration event has already occurred; they do not proactively prevent the leak."
+  }}
+/>
 
-> **Correct Answer: B**  
-> **Explanation**: Crypto-deterministic tokenization in Cloud DLP replaces the sensitive PAN with a surrogate token that preserves data format and uniqueness, enabling analytical joins across datasets without leaking the original cardholder PAN. CMEK in Cloud KMS gives the customer complete authority to rotate keys every 30 days and instantly revoke access by disabling the key. CSEK (Option C) is not supported for BigQuery (only GCS and GCE disks), and simple SHA-256 without a secret key is susceptible to rainbow table attacks.
+<Quiz
+  id="m1-l1-q3"
+  domain="Domain 1: Security & Compliance"
+  question="A security administrator must ensure that only authorized compensation analysts can view raw salary values in the 'employee_payroll' BigQuery table, while general data analysts querying the table see a hashed or null value. Which BigQuery feature provides this column-level control without creating duplicate tables?"
+  options={[
+    "A. BigQuery Policy Tags with Dynamic Data Masking, granting only compensation analysts the 'Fine-Grained Reader' role.",
+    "B. Export the salary column into a separate Cloud SQL instance.",
+    "C. Create authorized views with hardcoded WHERE 1=0 clauses.",
+    "D. Grant general data analysts the 'roles/bigquery.jobUser' role without dataset access."
+  ]}
+  correctAnswer="A"
+  explanation="BigQuery Policy Tags allow taxonomy-based column-level access control. By associating a dynamic data masking rule (e.g. Default Masking, Hash, or Nullify) with the policy tag, unauthorized users automatically see masked values, while principals with the Fine-Grained Reader role see the raw values."
+  distractors={{
+    B: "Moving columns to Cloud SQL creates fragmented architectures, breaks analytical joins, and increases administrative overhead.",
+    C: "Authorized views with WHERE 1=0 return zero rows for all queries, rather than selectively masking only the salary column.",
+    D: "Depriving analysts of dataset access prevents them from running any queries against legitimate non-sensitive columns."
+  }}
+/>

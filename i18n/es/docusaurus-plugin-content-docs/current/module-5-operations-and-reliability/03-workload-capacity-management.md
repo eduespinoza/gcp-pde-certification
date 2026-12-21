@@ -89,17 +89,61 @@ bq query \
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-### Escenario:
-Una empresa ejecuta su dashboard ejecutivo en tiempo real de misión crítica junto con docenas de consultas exploratorias ad-hoc ejecutadas por pasantes de ciencia de datos dentro del mismo proyecto de GCP. Ocasionalmente, cuando los pasantes ejecutan consultas exploratorias grandes, las consultas del dashboard ejecutivo experimentan ralentizaciones severas e incumplen su SLA de latencia de 5 segundos.
+<Quiz
+  id="m5-l3-q1"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Una empresa ejecuta su dashboard ejecutivo en tiempo real de misión crítica junto con docenas de consultas exploratorias ad-hoc de pasantes de ciencia de datos dentro de la misma organización. Ocasionalmente, consultas exploratorias grandes ralentizan el dashboard e incumplen su SLA de 5 segundos. ¿Qué estrategia de gestión de capacidad garantiza el rendimiento del dashboard sin aislar a los pasantes en otra cuenta de facturación?"
+  options={[
+    "A. Cambiar todas las consultas (incluidos los dashboards ejecutivos) a prioridad BATCH.",
+    "B. Crear dos BigQuery Reservations distintas bajo Enterprise Edition: una dedicada al dashboard ejecutivo con slots baseline garantizados e ignore_idle_slots = TRUE, y una segunda con autoscaling para el proyecto de pasantes.",
+    "C. Eliminar el dataset de pasantes y migrarlos a Cloud SQL.",
+    "D. Reiniciar manualmente el daemon de asignación de slots cada mañana."
+  ]}
+  correctAnswer="B"
+  explanation="Crear Reservations dedicadas de BigQuery aísla la capacidad de cómputo por proyecto o carga. Asignar slots baseline garantizados a la reserva del dashboard con ignore_idle_slots = TRUE asegura previsibilidad estricta del SLA sin interferencia de vecinos ruidosos."
+  distractors={{
+    A: "Cambiar dashboards ejecutivos a prioridad BATCH encola las consultas hasta 24 horas, rompiendo el SLA interactivo de 5 segundos.",
+    C: "Cloud SQL es un RDBMS transaccional inadecuado para escaneos analíticos ad-hoc a gran escala.",
+    D: "BigQuery es totalmente administrado y serverless; no existe un daemon de asignación de slots administrado por el usuario."
+  }}
+/>
 
-**¿Qué estrategia de gestión de capacidad garantiza el rendimiento del dashboard sin aislar por completo a los pasantes en una cuenta de facturación separada?**
+<Quiz
+  id="m5-l3-q2"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Una empresa ejecuta pipelines ETL nocturnos en BigQuery que lanzan 250 consultas de transformación concurrentes a las 01:00 UTC. Recientemente, varias fallaron con `rateLimitExceeded` porque el proyecto superó el límite de consultas interactivas concurrentes (100 consultas). Estas tablas solo deben estar listas antes de las 06:00 UTC. ¿Cómo debe eliminar los fallos de concurrencia sin pagar reservas adicionales?"
+  options={[
+    "A. Enviar las consultas ETL nocturnas con prioridad configurada en `BATCH` (`--batch=true`).",
+    "B. Cambiar la clase del bucket de Cloud Storage a Standard.",
+    "C. Envolver cada consulta dentro de subconsultas `SELECT *`.",
+    "D. Dividir las tablas de BigQuery entre 5 regiones distintas de GCP."
+  ]}
+  correctAnswer="A"
+  explanation="Enviar consultas con prioridad `BATCH` indica a BigQuery que encole los jobs internamente y los ejecute automáticamente cuando haya capacidad ociosa disponible (garantizado en 24 horas). Crucialmente, las consultas `BATCH` no cuentan contra el estricto límite de concurrencia de consultas interactivas."
+  distractors={{
+    B: "Las clases de almacenamiento en Cloud Storage no afectan los límites de concurrencia de API de BigQuery.",
+    C: "Añadir subconsultas `SELECT *` aumenta los bytes escaneados y latencia sin evadir cuotas de concurrencia.",
+    D: "Dividir tablas en 5 regiones rompe joins SQL entre datasets y genera cargos de egress inter-región."
+  }}
+/>
 
-- **A.** Cambiar todas las consultas a prioridad BATCH.
-- **B.** Crear dos BigQuery Reservations distintas bajo una Enterprise Edition: una dedicada al proyecto del dashboard ejecutivo con slots de línea base dedicados, y una segunda Reservation con slots de autoscaling para el proyecto de los pasantes; configurar la Reservation del dashboard con `ignore_idle_slots = TRUE`.
-- **C.** Eliminar el dataset de los pasantes y moverlos a Cloud SQL.
-- **D.** Reiniciar manualmente el daemon de asignación de slots de BigQuery cada mañana.
-
-> **Respuesta Correcta: B**  
-> **Explicación**: Crear **Reservations** dedicadas y asignar los proyectos de forma independiente aísla la capacidad de cómputo. Dar al proyecto del dashboard ejecutivo su propia Reservation con slots de línea base garantizados y establecer `ignore_idle_slots = TRUE` evita que cualquier consulta descontrolada de los pasantes compita por los slots del dashboard o los tome prestados, garantizando tiempos de respuesta de menos de un segundo independientemente de la actividad ad-hoc en segundo plano.
+<Quiz
+  id="m5-l3-q3"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Un proyecto administrador de BigQuery gestiona un pool organizacional de 1,000 slots dividido equitativamente: 500 slots para Finanzas (`ignore_idle_slots = FALSE`) y 500 para Marketing (`ignore_idle_slots = FALSE`). A las 03:00 UTC, Finanzas no tiene ningún job activo, mientras Marketing lanza un backfill masivo que requiere 950 slots. ¿Qué ocurre?"
+  options={[
+    "A. Marketing queda limitado estrictamente a 500 slots y los otros 500 de Finanzas permanecen totalmente ociosos.",
+    "B. Marketing toma prestados temporalmente los 500 slots ociosos de Finanzas escalando hasta 1,000 slots sin fricción, y los devuelve inmediatamente si Finanzas envía una consulta activa.",
+    "C. El job de Marketing falla con `resourcesExceeded`.",
+    "D. Se factura a Finanzas cargos extra On-Demand por TiB por el backfill de Marketing."
+  ]}
+  correctAnswer="B"
+  explanation="Cuando `ignore_idle_slots = FALSE` (configuración predeterminada), BigQuery comparte dinámicamente cualquier slot baseline sin usar entre reservations dentro del mismo proyecto administrador y región. Si Finanzas envía de pronto una consulta prioritaria, BigQuery recupera sus 500 slots baseline en segundos."
+  distractors={{
+    A: "El compartimiento de slots ociosos solo se detiene cuando se configura explícitamente `ignore_idle_slots = TRUE`.",
+    C: "La contención de slots provoca encolamiento o préstamo dinámico, no un error `resourcesExceeded` automático.",
+    D: "Las Reservations operan bajo facturación por capacidad; compartir slots ociosos dentro del mismo pool no dispara cargos On-Demand por TiB."
+  }}
+/>

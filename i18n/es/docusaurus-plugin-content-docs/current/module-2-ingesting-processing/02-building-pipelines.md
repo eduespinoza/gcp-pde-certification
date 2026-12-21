@@ -173,17 +173,63 @@ Los pipelines modernos de ingeniería de datos incorporan enriquecimiento con ma
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+---
 
-### Escenario:
-Una aplicación de viajes compartidos transmite eventos de ubicación GPS desde millones de dispositivos móviles de conductores hacia Cloud Pub/Sub. El equipo de ingeniería de datos debe calcular la velocidad promedio de los conductores en intervalos de 10 minutos evaluados cada 2 minutos. Dado que los teléfonos móviles regularmente entran en túneles y pierden conectividad celular, los paquetes de datos GPS frecuentemente llegan con hasta 15 minutos de retraso. El equipo de business intelligence requiere estadísticas agregadas precisas, y los datos de llegada tardía deben actualizar los promedios históricos correspondientes.
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-**¿Cómo deberías diseñar la lógica de ventanas y triggers del pipeline de Dataflow?**
+<Quiz
+  id="m2-l2-q1-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Una aplicación de viajes compartidos transmite ubicaciones GPS de millones de conductores hacia Cloud Pub/Sub. Se debe calcular la velocidad promedio de los conductores en intervalos de 10 minutos evaluados cada 2 minutos. Debido a túneles y pérdidas de cobertura, los datos llegan con hasta 15 minutos de retraso. Se requiere que los puntos rezagados actualicen los promedios históricos correspondientes. ¿Cómo debe diseñarse la lógica de ventanas y triggers en Dataflow?"
+  options={[
+    "A. Usar ventanas Fijas (Tumbling) de 10 minutos con triggers de processing-time y 0 allowed lateness.",
+    "B. Usar ventanas Deslizantes de 10 minutos con deslizamiento de 2 minutos, watermarking por event-time y allowed lateness de al menos 15 minutos en modo de acumulación.",
+    "C. Usar ventanas de Sesión con duración de gap de 15 minutos escribiendo en Cloud Storage.",
+    "D. Ingestar directamente en BigQuery y correr una consulta cron cada 2 minutos."
+  ]}
+  correctAnswer="B"
+  explanation="Evaluar intervalos de 10 minutos cada 2 minutos requiere una ventana Deslizante (Sliding). Los dispositivos en zonas sin cobertura generan datos retrasados en event-time; usar marcas de agua en tiempo de evento con tolerancia de 15+ minutos y modo de acumulación asegura actualizar los promedios históricos."
+  distractors={{
+    A: "Las ventanas fijas no se solapan y no pueden emitir deslizamientos de 2 minutos. El tiempo de procesamiento ignora la hora real del evento.",
+    C: "Las ventanas de sesión agrupan por inactividad y no emiten promedios deslizantes regulares.",
+    D: "Las inserciones directas con consultas cron periódicas saturan los slots de BigQuery y no gestionan marcas de agua temporales."
+  }}
+/>
 
-- **A.** Usar ventanas Fijas (Tumbling) de 10 minutos con triggers de processing-time y cero allowed lateness.
-- **B.** Usar ventanas Deslizantes de 10 minutos de duración con un período de deslizamiento de 2 minutos, watermarking basado en event-time y un allowed lateness de al menos 15 minutos con modo de acumulación.
-- **C.** Usar ventanas de Sesión con una duración de gap de 15 minutos y escribir las salidas directamente en Cloud Storage.
-- **D.** Ingestar los datos directamente en BigQuery mediante inserciones batch de streaming y ejecutar una consulta cron cada 2 minutos.
+<Quiz
+  id="m2-l2-q2-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Un ingeniero necesita desplegar una corrección de código en la lógica de análisis de un pipeline de streaming de Apache Beam en ejecución en Dataflow. El pipeline contiene horas de estado acumulado en ventanas y mensajes no confirmados. ¿Qué estrategia despliega el cambio sin perder estado ni descartar mensajes entrantes de Pub/Sub?"
+  options={[
+    "A. Desplegar el pipeline actualizado usando la opción '--update', asegurando que el Job Name y los nombres de las transformaciones coincidan con el trabajo en ejecución.",
+    "B. Cancelar el trabajo activo en la consola de Google Cloud y desplegar el nuevo de inmediato.",
+    "C. Drenar (Drain) el pipeline y purgar la suscripción de Pub/Sub.",
+    "D. Eliminar las máquinas virtuales de Compute Engine de los workers en la consola."
+  ]}
+  correctAnswer="A"
+  explanation="Dataflow permite la actualización en vivo mediante `--update`. Dataflow valida la compatibilidad del grafo y transfiere de forma segura los mensajes en vuelo y el estado acumulado sin tiempo de inactividad ni pérdida de datos."
+  distractors={{
+    B: "Cancelar el trabajo detiene los workers de inmediato y descarta el estado intermedio acumulado en memoria.",
+    C: "Purgar la suscripción de Pub/Sub destruye todos los mensajes pendientes de entrega.",
+    D: "Eliminar las VMs provoca que el autoescalado intente recrearlas, interrumpiendo el servicio sin actualizar el código fuente."
+  }}
+/>
 
-> **Respuesta Correcta: B**  
-> **Explicación**: El negocio requiere evaluar ventanas de 10 minutos cada 2 minutos, lo cual es la definición de una **ventana Deslizante (Hopping)** (10 minutos de duración, 2 minutos de deslizamiento). Los dispositivos móviles que pasan por túneles generan datos de llegada tardía en event time; por lo tanto, usar **watermarking basado en event-time** combinado con un **allowed lateness de 15+ minutos** asegura que los registros tardíos no se descarten, sino que actualicen los agregados de la ventana mediante el modo de acumulación.
+<Quiz
+  id="m2-l2-q3-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Un pipeline de streaming de Apache Beam procesa 50,000 transacciones por segundo. Para cada transacción, debe consultar el nivel de fidelidad del cliente en una tabla de cambio lento almacenada en Cloud Storage. Consultar una base de datos externa en cada elemento dentro del DoFn provoca una saturación severa de los workers. ¿Cómo debe implementarse esta consulta?"
+  options={[
+    "A. Pasar los datos de fidelidad al ParDo como un Side Input de Beam (PCollectionView como Dict).",
+    "B. Ampliar el pool de conexiones JDBC de la base de datos a 100,000 conexiones.",
+    "C. Escribir todas las transacciones en los discos locales SSD de los workers.",
+    "D. Incrustar los datos de los clientes directamente en el código de Python."
+  ]}
+  correctAnswer="A"
+  explanation="Los Side Inputs de Beam permiten que transformaciones de streaming accedan a datos de referencia de cambio lento. La información se difunde y almacena en caché en los workers, eliminando millones de llamadas remotas por red."
+  distractors={{
+    B: "Abrir decenas de miles de conexiones desde workers elásticos satura la memoria del servidor de base de datos provocando su caída.",
+    C: "Los discos locales de los workers son efímeros, aislados y no se comparten entre los diferentes nodos del cluster.",
+    D: "Incrustar datos en el código exige redesplegar todo el pipeline cada vez que se actualizan los clientes."
+  }}
+/>

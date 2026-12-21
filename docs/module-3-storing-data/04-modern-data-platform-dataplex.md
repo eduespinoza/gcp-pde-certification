@@ -90,20 +90,61 @@ graph TD
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A global conglomerate operates 15 distinct business units across multiple continents. Each unit operates its own independent Google Cloud projects with separate budgets and engineering teams. The Chief Data Officer (CDO) wants to establish a corporate-wide data governance architecture that:
-1. Enables each business unit to retain complete autonomy over their data pipelines and storage resources.
-2. Allows cross-functional data analysts to discover and search all corporate datasets across all 15 business units from a single portal.
-3. Automatically scans for data quality rule violations and applies unified column-level security tags centrally.
+<Quiz
+  id="m3-l4-q1"
+  domain="Domain 3: Storing Data"
+  question="A global conglomerate operates 15 distinct business units across multiple continents, each operating independent Google Cloud projects with separate budgets and engineering teams. The Chief Data Officer wants each unit to retain autonomy over pipelines and storage while allowing analysts to search all datasets from a single portal and enforcing centralized quality scans and column-level tags. Which architectural approach meets these requirements?"
+  options={[
+    "A. Force all 15 business units to replicate their data daily into a single centralized BigQuery dataset in a corporate root project.",
+    "B. Implement a Data Mesh architecture using Dataplex, registering each business unit's GCS buckets and BigQuery datasets as Dataplex Assets organized into domain Lakes, with centralized metadata indexed in Dataplex Catalog.",
+    "C. Use gsutil rsync to copy all files to an on-premises Hadoop cluster for metadata indexing.",
+    "D. Write custom Python scripts to poll BigQuery metadata tables every hour and store results in Cloud SQL."
+  ]}
+  correctAnswer="B"
+  explanation="Dataplex is Google Cloud's native platform for implementing a federated Data Mesh. Business units retain physical ownership and budget isolation in their own projects while Dataplex discovers, profiles, validates, and governs assets centrally via domain-oriented Lakes, Zones, and Dataplex Catalog."
+  distractors={{
+    A: "Forcing physical consolidation into one project breaks domain autonomy, duplicates storage costs, and creates an administrative bottleneck.",
+    C: "Copying cloud assets to an on-premises cluster defeats managed cloud governance and increases egress and latency.",
+    D: "Custom polling scripts in Cloud SQL cannot enforce column-level IAM policy tags, automatic lineage, or serverless quality scans."
+  }}
+/>
 
-**Which architectural approach meets these requirements?**
+<Quiz
+  id="m3-l4-q2"
+  domain="Domain 3: Storing Data"
+  question="A healthcare company needs automated checks on newly landed BigQuery billing tables to verify that patient_id is never null, charge_amount is strictly >= 0, and email fields match a regex pattern. Failures must trigger alerts in Cloud Monitoring without writing custom Apache Beam or Spark code. What should the data engineer configure?"
+  options={[
+    "A. Dataplex Auto Data Quality (AutoDQ) scans attached to the BigQuery tables.",
+    "B. Cloud Armor WAF rules on the Cloud Storage buckets.",
+    "C. Cloud SQL triggers checking every inserted row.",
+    "D. BigQuery Scheduled Queries that fail silently if rows exist."
+  ]}
+  correctAnswer="A"
+  explanation="Dataplex Auto Data Quality (AutoDQ) lets engineers define declarative YAML/UI quality rules (non-null, range checks, regex, uniqueness, or SQL assertions) directly on BigQuery tables or BigLake tables. Scans execute serverlessly, export results to BigQuery, and emit metrics directly to Cloud Monitoring for alerting."
+  distractors={{
+    B: "Cloud Armor protects HTTP/S load balancers against web attacks and DDoS; it cannot inspect BigQuery table schemas or column values.",
+    C: "Cloud SQL triggers only operate within relational Cloud SQL databases, not BigQuery.",
+    D: "While Scheduled Queries can run custom SQL checks, AutoDQ is the declarative serverless service engineered for automated profiling, rule recommendation, pass/fail thresholds, and Cloud Monitoring integration."
+  }}
+/>
 
-- **A.** Force all 15 business units to replicate their data daily into a single centralized BigQuery dataset in a corporate root project.
-- **B.** Implement a Data Mesh architecture using Dataplex, registering each business unit's GCS buckets and BigQuery datasets as Dataplex Assets organized into domain Lakes, with centralized metadata indexed in Dataplex Catalog.
-- **C.** Use gsutil rsync to copy all files to an on-premises Hadoop cluster for metadata indexing.
-- **D.** Write custom Python scripts to poll BigQuery metadata tables every hour and store results in Cloud SQL.
-
-> **Correct Answer: B**  
-> **Explanation**: **Dataplex** is Google Cloud's native solution for implementing a federated **Data Mesh**. It allows individual business units to maintain physical ownership and autonomy over their storage assets in their own projects, while providing centralized metadata discovery, automated schema inference, data profiling, data quality validation, and unified security policies through domain-oriented Lakes and Zones. Centralizing data physically into a single project (Option A) creates an administrative bottleneck and violates domain autonomy.
+<Quiz
+  id="m3-l4-q3"
+  domain="Domain 3: Storing Data"
+  question="During an audit, a compliance officer asks how a specific financial metric column in an executive BigQuery table was derived—specifically which upstream Dataflow pipelines, BigQuery SQL transforms, and Cloud Composer DAGs produced it over the past month. Which GCP feature provides this end-to-end provenance graph automatically?"
+  options={[
+    "A. Cloud Audit Logs filtering solely for IAM policy updates.",
+    "B. Dataplex Data Lineage integrated with BigQuery, Dataflow, and Cloud Composer.",
+    "C. Cloud Storage Object Lifecycle Management logs.",
+    "D. Enabling VPC Flow Logs on the analytics subnet."
+  ]}
+  correctAnswer="B"
+  explanation="Dataplex Data Lineage automatically tracks how data moves and transforms across Google Cloud systems—capturing events natively from BigQuery jobs (CTAS, INSERT, MERGE), Dataflow, Dataproc, and Cloud Composer—and visualizes the interactive lineage graph directly inside Dataplex and BigQuery UI."
+  distractors={{
+    A: "IAM audit logs track permission changes and API calls, not table-to-table or pipeline transformation provenance.",
+    C: "Lifecycle management logs only record storage class transitions and object deletions in GCS.",
+    D: "VPC Flow Logs record network IP/port packet metadata, not dataset or column transformation history."
+  }}
+/>

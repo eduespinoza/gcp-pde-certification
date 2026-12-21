@@ -1,0 +1,218 @@
+.quizContainer {
+  background: var(--ifm-card-background-color, #1e1e24);
+  border: 1px solid var(--ifm-color-emphasis-200, #333842);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 1.75rem 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quizContainer:hover {
+  border-color: var(--ifm-color-primary, #4285f4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.domainBadge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  background: rgba(66, 133, 244, 0.15);
+  color: var(--ifm-color-primary, #4285f4);
+  border: 1px solid rgba(66, 133, 244, 0.3);
+}
+
+.statusBadge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+}
+
+.statusCorrect {
+  background: rgba(52, 168, 83, 0.15);
+  color: #34a853;
+  border: 1px solid rgba(52, 168, 83, 0.4);
+}
+
+.statusIncorrect {
+  background: rgba(234, 67, 53, 0.15);
+  color: #ea4335;
+  border: 1px solid rgba(234, 67, 53, 0.4);
+}
+
+.questionText {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.6;
+  margin-bottom: 1.25rem;
+  color: var(--ifm-font-color-base, #e3e3e3);
+}
+
+.optionsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.optionItem {
+  display: flex;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--ifm-color-emphasis-300, #3e4451);
+  background: var(--ifm-background-color, #181a1f);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.optionItem:hover:not(.disabled) {
+  border-color: var(--ifm-color-primary, #4285f4);
+  background: rgba(66, 133, 244, 0.05);
+}
+
+.optionSelected {
+  border-color: var(--ifm-color-primary, #4285f4);
+  background: rgba(66, 133, 244, 0.12);
+}
+
+.optionCorrect {
+  border-color: #34a853 !important;
+  background: rgba(52, 168, 83, 0.15) !important;
+}
+
+.optionIncorrect {
+  border-color: #ea4335 !important;
+  background: rgba(234, 67, 53, 0.15) !important;
+}
+
+.optionLabel {
+  font-weight: 700;
+  min-width: 1.8rem;
+  color: var(--ifm-color-primary, #4285f4);
+}
+
+.optionItem.optionCorrect .optionLabel {
+  color: #34a853;
+}
+
+.optionItem.optionIncorrect .optionLabel {
+  color: #ea4335;
+}
+
+.optionText {
+  flex: 1;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.actionRow {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.submitBtn {
+  background: var(--ifm-color-primary, #4285f4);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.6rem 1.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--ifm-color-primary-dark, #3367d6);
+  transform: translateY(-1px);
+}
+
+.submitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.resetBtn {
+  background: transparent;
+  color: var(--ifm-font-color-base, #aaa);
+  border: 1px solid var(--ifm-color-emphasis-300, #444);
+  border-radius: 6px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.resetBtn:hover {
+  background: var(--ifm-color-emphasis-200, rgba(255, 255, 255, 0.08));
+  color: #fff;
+}
+
+.explanationBox {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border-radius: 8px;
+  background: rgba(66, 133, 244, 0.06);
+  border-left: 4px solid var(--ifm-color-primary, #4285f4);
+}
+
+.explanationHeader {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ifm-color-primary, #4285f4);
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.explanationBody {
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--ifm-font-color-base, #ddd);
+}
+
+.distractorContainer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--ifm-color-emphasis-300, #3e4451);
+}
+
+.distractorHeader {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ifm-color-warning, #fbbc04);
+  margin-bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.distractorItem {
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ifm-font-color-base, #ccc);
+}
+
+.distractorLabel {
+  font-weight: 700;
+  color: #ea4335;
+}

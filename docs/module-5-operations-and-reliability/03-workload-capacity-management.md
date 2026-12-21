@@ -89,17 +89,61 @@ bq query \
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A company runs its mission-critical real-time executive dashboard alongside dozens of ad-hoc exploratory queries executed by data science interns within the same GCP project. Occasionally, when interns execute large exploratory queries, the executive dashboard queries experience severe slowdowns and fail their 5-second latency SLA. 
+<Quiz
+  id="m5-l3-q1"
+  domain="Domain 5: Operations & Reliability"
+  question="A company runs its mission-critical real-time executive dashboard alongside dozens of ad-hoc exploratory queries executed by data science interns within the same GCP organization. Occasionally, large exploratory queries by interns cause the executive dashboard to breach its 5-second latency SLA. What capacity management strategy guarantees dashboard performance without completely isolating interns into a separate billing account?"
+  options={[
+    "A. Switch all queries (including executive dashboards) to BATCH priority.",
+    "B. Create two distinct BigQuery Reservations under Enterprise Edition: one dedicated to the executive dashboard project with guaranteed baseline slots and ignore_idle_slots = TRUE, and a second reservation with autoscaling slots for the intern project.",
+    "C. Delete the intern dataset and migrate interns to Cloud SQL.",
+    "D. Manually restart the BigQuery slot allocation daemon every morning."
+  ]}
+  correctAnswer="B"
+  explanation="Dedicated BigQuery Reservations isolate compute capacity per project or workload. Assigning guaranteed baseline slots to the executive dashboard reservation with ignore_idle_slots = TRUE ensures strict SLA predictability with zero noisy-neighbor interference from ad-hoc intern queries."
+  distractors={{
+    A: "Switching executive dashboards to BATCH priority queues queries for up to 24 hours, breaking the 5-second interactive latency requirement.",
+    C: "Cloud SQL is a transactional RDBMS unsuitable for large-scale ad-hoc analytical scanning.",
+    D: "BigQuery is fully managed and serverless; there is no user-managed slot allocation daemon to restart."
+  }}
+/>
 
-**What capacity management strategy guarantees dashboard performance without completely isolating interns into a separate billing account?**
+<Quiz
+  id="m5-l3-q2"
+  domain="Domain 5: Operations & Reliability"
+  question="An enterprise runs nightly BigQuery ETL pipelines that execute 250 concurrent transformation queries every night at 01:00 UTC. Recently, several queries failed with `rateLimitExceeded` because the project exceeded BigQuery's concurrent interactive query limit (100 concurrent queries). These ETL tables only need to be ready by 06:00 UTC. How should the engineer eliminate concurrency failures without paying for extra reservations?"
+  options={[
+    "A. Submit the nightly ETL queries with priority set to `BATCH` (`--batch=true`).",
+    "B. Increase the Cloud Storage bucket class to Standard.",
+    "C. Wrap every query inside `SELECT *` subqueries.",
+    "D. Split the BigQuery tables across 5 different GCP regions."
+  ]}
+  correctAnswer="A"
+  explanation="Submitting queries with `BATCH` priority tells BigQuery to queue jobs internally and run them automatically when idle cluster capacity becomes available (guaranteed within 24 hours). Crucially, `BATCH` queries do not count toward the strict per-project concurrent interactive query limit."
+  distractors={{
+    B: "Cloud Storage tiering does not affect BigQuery API concurrent query rate limits.",
+    C: "Adding `SELECT *` subqueries increases bytes scanned and query latency without bypassing concurrent interactive query quotas.",
+    D: "Splitting tables across 5 regions breaks cross-dataset SQL joins and increases cross-region egress fees."
+  }}
+/>
 
-- **A.** Switch all queries to BATCH priority.
-- **B.** Create two distinct BigQuery Reservations under an Enterprise Edition: one dedicated to the executive dashboard project with dedicated baseline slots, and a second reservation with autoscaling slots for the intern project; configure the dashboard reservation with `ignore_idle_slots = TRUE`.
-- **C.** Delete the intern dataset and move interns to Cloud SQL.
-- **D.** Manually restart the BigQuery slot allocation daemon every morning.
-
-> **Correct Answer: B**  
-> **Explanation**: Creating dedicated **Reservations** and assigning projects independently isolates compute capacity. Giving the executive dashboard project its own reservation with guaranteed baseline slots and setting `ignore_idle_slots = TRUE` prevents any runaway intern queries from contending for or borrowing dashboard slots, guaranteeing sub-second response times regardless of background ad-hoc activity.
+<Quiz
+  id="m5-l3-q3"
+  domain="Domain 5: Operations & Reliability"
+  question="A BigQuery Administration project manages an organization-wide reservation pool of 1,000 slots divided evenly: 500 slots assigned to Finance (`ignore_idle_slots = FALSE`) and 500 slots assigned to Marketing (`ignore_idle_slots = FALSE`). At 03:00 UTC, Finance has zero active jobs running, while Marketing launches a massive campaign attribution backfill requiring 950 slots. What happens?"
+  options={[
+    "A. Marketing is strictly capped at 500 slots and the remaining 500 Finance slots sit completely idle.",
+    "B. Marketing temporarily borrows Finance's 500 idle slots, scaling up to 1,000 slots seamlessly, and yields them back immediately if Finance submits an active query.",
+    "C. The Marketing job fails with `resourcesExceeded`.",
+    "D. Finance is billed extra per-TiB On-Demand fees for Marketing's backfill."
+  ]}
+  correctAnswer="B"
+  explanation="When `ignore_idle_slots = FALSE` (the default setting), BigQuery dynamically shares any unutilized baseline slots across reservations within the same admin project and region. If Finance suddenly submits a high-priority query, BigQuery preemptively reclaims Finance's 500 baseline slots within seconds."
+  distractors={{
+    A: "Idle slot sharing only stops when `ignore_idle_slots = TRUE` is explicitly configured on the reservation.",
+    C: "Slot contention causes stage queuing or dynamic slot sharing, not an automatic `resourcesExceeded` failure (unless shuffle memory per slot overflows).",
+    D: "Reservations operate under capacity billing; sharing idle slots within the same reservation pool does not trigger On-Demand per-TiB charges."
+  }}
+/>

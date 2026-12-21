@@ -1,0 +1,9 @@
+{
+  "label": "🏢 Real-World Enterprise Case Studies",
+  "position": 7,
+  "collapsed": false,
+  "link": {
+    "type": "generated-index",
+    "description": "Exhaustive end-to-end architectures mirroring Google Cloud exam case studies with explicit technology trade-offs, code blueprints, and decision rationale."
+  }
+}

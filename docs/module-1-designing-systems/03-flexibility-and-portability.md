@@ -114,19 +114,63 @@ graph TD
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+---
 
-### Scenario:
-A multinational enterprise has 500 TB of historical telemetry data stored in Amazon S3 in Apache Parquet format. The business intelligence team in Google Cloud wants to run analytical queries combining this historical data with fresh sales data stored in BigQuery in `us-central1`. The Chief Information Security Officer (CISO) and CFO have established two rules:
-1. No raw telemetry data may be permanently copied or egressed over the public internet to Google Cloud due to bandwidth costs and compliance mandates.
-2. Analysts must use standard SQL and the BigQuery interface without managing any VM clusters.
+## 🎯 Exam Practice Scenario Checkpoints
 
-**What is the recommended architecture?**
+<Quiz
+  id="m1-l3-q1"
+  domain="Domain 1: Flexibility & Portability"
+  question="A multinational enterprise has 500 TB of historical telemetry data stored in Amazon S3 in Apache Parquet format. The business intelligence team in Google Cloud wants to run analytical queries combining this historical data with fresh sales data stored in BigQuery in us-central1. Requirements: (1) No raw telemetry data may be permanently copied or egressed over the public internet to Google Cloud due to bandwidth costs; (2) Analysts must use standard SQL and the BigQuery interface without managing any VM clusters. What is the recommended architecture?"
+  options={[
+    "A. Create a Dataflow pipeline to read S3 objects and stream them into a BigQuery dataset.",
+    "B. Set up BigQuery Omni on AWS, create an external dataset referencing the S3 bucket, and execute queries locally inside AWS using BigQuery Studio.",
+    "C. Deploy a Dataproc on Compute Engine cluster, use Spark-S3 connector to read the data, and write the output to BigQuery.",
+    "D. Use Storage Transfer Service to sync all Parquet files to a multi-region GCS bucket every morning."
+  ]}
+  correctAnswer="B"
+  explanation="BigQuery Omni executes queries directly against data stored in Amazon S3 by running BigQuery compute nodes inside AWS. Raw data remains in S3, avoiding egress charges and compliance violations, while analysts use standard BigQuery SQL."
+  distractors={{
+    A: "Streaming 500 TB across clouds incurs immense network egress fees ($0.09/GB) and creates duplicate storage.",
+    C: "Dataproc clusters require VM management and still transfer raw data over the internet.",
+    D: "Replicating 500 TB to GCS daily incurs massive egress fees and takes excessive time."
+  }}
+/>
 
-- **A.** Create a Dataflow pipeline to read S3 objects and stream them into a BigQuery dataset.
-- **B.** Set up BigQuery Omni on AWS, create an external dataset referencing the S3 bucket, and execute queries locally inside AWS using BigQuery Studio.
-- **C.** Deploy a Dataproc on Compute Engine cluster, use Spark-S3 connector to read the data, and write the output to BigQuery.
-- **D.** Use Storage Transfer Service to sync all Parquet files to a multi-region GCS bucket every morning.
+<Quiz
+  id="m1-l3-q2"
+  domain="Domain 1: Flexibility & Portability"
+  question="A data engineering team wants to manage their data warehouse transformation pipelines in BigQuery using declarative SQL files, version control in Git, automated unit assertions, and dependency trees. Which Google Cloud service natively provides this?"
+  options={[
+    "A. Dataform",
+    "B. Cloud Data Fusion",
+    "C. Cloud Dataproc",
+    "D. Cloud Workflows"
+  ]}
+  correctAnswer="A"
+  explanation="Dataform allows data teams to develop, version control, and orchestrate complex SQL workflows in BigQuery using SQLX, built-in dependency management with ref(), and data quality assertions."
+  distractors={{
+    B: "Cloud Data Fusion is a visual drag-and-drop ETL tool built on CDAP.",
+    C: "Dataproc runs Spark/Hadoop clusters, which require cluster management and programming in Scala/Python/Java.",
+    D: "Cloud Workflows orchestrates serverless microservices via YAML, not native SQL dependency graphs."
+  }}
+/>
 
-> **Correct Answer: B**  
-> **Explanation**: BigQuery Omni allows running queries directly against data stored in Amazon S3 by running BigQuery compute nodes inside AWS. The raw data remains in S3, avoiding egress charges and compliance violations, while analysts use standard BigQuery SQL. Options A, C, and D all require moving the 500 TB dataset over the internet into Google Cloud, violating the CISO and CFO requirements.
+<Quiz
+  id="m1-l3-q3"
+  domain="Domain 1: Flexibility & Portability"
+  question="An enterprise is adopting a Data Mesh architecture. Ten distinct business domain teams own datasets stored across dozens of Cloud Storage buckets and BigQuery datasets in multiple GCP projects. The central data governance team requires unified security policies, automated schema discovery, and data quality monitoring without moving physical files into a centralized data warehouse. Which service satisfies these requirements?"
+  options={[
+    "A. Dataplex",
+    "B. Cloud Storage Transfer Service",
+    "C. BigQuery Data Transfer Service",
+    "D. Cloud Memorystore"
+  ]}
+  correctAnswer="A"
+  explanation="Dataplex is designed specifically for Data Mesh governance. It groups distributed storage assets into logical lakes and zones across multiple GCP projects without data movement, automating metadata discovery, lineage tracking, and Auto Data Quality audits."
+  distractors={{
+    B: "Storage Transfer Service copies files between buckets, violating the zero-movement requirement.",
+    C: "BigQuery DTS imports data from external systems into BigQuery tables rather than managing a distributed Data Mesh.",
+    D: "Cloud Memorystore is an in-memory caching service."
+  }}
+/>

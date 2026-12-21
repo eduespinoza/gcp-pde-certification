@@ -107,17 +107,63 @@ flowchart LR
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+---
 
-### Escenario:
-Un equipo de inteligencia financiera está desplegando un nuevo pipeline batch de Apache Beam en Python que procesa transacciones confidenciales. Durante las ejecuciones pico, el pipeline requiere extensiones C personalizadas para criptografía y dependencias específicas de bibliotecas Python. Cuando los ingenieros de datos despliegan el job directamente desde sus laptops individuales, las dependencias frecuentemente entran en conflicto con el entorno predeterminado de workers de Dataflow, resultando en workers fallidos. Además, la política corporativa prohíbe ejecutar código sin versionar en producción.
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-**¿Qué estrategia de despliegue resuelve estos problemas de dependencias y gobernanza?**
+<Quiz
+  id="m2-l3-q1-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Un equipo de inteligencia financiera despliega un pipeline batch de Apache Beam en Python para transacciones confidenciales. El proceso requiere librerías personalizadas de C para criptografía y dependencias específicas de Python. Al desplegar desde equipos individuales, las dependencias chocan con la imagen predeterminada de workers de Dataflow provocando fallos continuos. Además, la normativa prohíbe código no versionado en producción. ¿Qué estrategia de despliegue resuelve estos problemas?"
+  options={[
+    "A. Instalar las bibliotecas manualmente en la plantilla de Compute Engine de Dataflow.",
+    "B. Empaquetar el pipeline de Beam, las dependencias y el entorno en una imagen Docker personalizada, subirla a Artifact Registry y ejecutar el pipeline mediante Dataflow Flex Templates orquestado por Cloud Composer.",
+    "C. Reescribir el pipeline en scripts de bash en una máquina Compute Engine.",
+    "D. Subir los archivos .whl a un servidor FTP público y pasar la URL a los workers."
+  ]}
+  correctAnswer="B"
+  explanation="Dataflow Flex Templates empaqueta el entorno completo de ejecución, librerías en C y módulos de Python en una imagen Docker versionada en Google Cloud Artifact Registry. Esto asegura reproducibilidad en producción y se integra nativamente con CI/CD y Cloud Composer."
+  distractors={{
+    A: "Dataflow crea y destruye workers de forma elástica; las instalaciones manuales no persisten ante eventos de autoescalado.",
+    C: "Scripts bash en una máquina virtual carecen de paralelismo masivo distribuido, tolerancia a fallos y orquestación empresarial.",
+    D: "Los servidores FTP públicos exponen código confidencial de negocio a internet y crean dependencias inseguras."
+  }}
+/>
 
-- **A.** Instalar las bibliotecas manualmente en la plantilla predeterminada de Compute Engine utilizada por Dataflow.
-- **B.** Empaquetar el pipeline de Beam, las dependencias y el entorno de ejecución en una imagen Docker personalizada, subirla a Artifact Registry y lanzar el pipeline usando Dataflow Flex Templates orquestado por Cloud Composer.
-- **C.** Reescribir el pipeline de Python en scripts bash ejecutándose en una VM estándar de Compute Engine.
-- **D.** Colocar los archivos `.whl` de Python en un servidor FTP público y pasar la URL a los workers de Dataflow.
+<Quiz
+  id="m2-l3-q2-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Un equipo debe orquestar un pipeline de datos de extremo a extremo: extracción de datos locales por SFTP, transformación en Cloud Dataproc, validaciones de calidad en Dataform y actualización de modelos en Looker. El flujo exige dependencias complejas en DAG, políticas de reintentos y monitorización histórica de ejecuciones. ¿Cuál es el servicio recomendado?"
+  options={[
+    "A. Cloud Composer (Apache Airflow administrado)",
+    "B. Cloud Workflows",
+    "C. Linux Cron en Compute Engine",
+    "D. Cloud Scheduler invocando Cloud Functions"
+  ]}
+  correctAnswer="A"
+  explanation="Cloud Composer proporciona Apache Airflow totalmente gestionado para pipelines de datos complejos. Soporta dependencias ricas en DAGs, operadores nativos multiservicio (Dataproc, BigQuery, Dataform), alertas de error y registro histórico de ejecuciones."
+  distractors={{
+    B: "Cloud Workflows está optimizado para microservicios y APIs HTTP ligeras de baja latencia, no para orquestación de Big Data en múltiples etapas.",
+    C: "Cron en una máquina virtual carece de observabilidad centralizada, reintentos automáticos y alta disponibilidad.",
+    D: "Cloud Functions tiene un tiempo máximo de 60 minutos y carece de soporte para grafos complejos de orquestación."
+  }}
+/>
 
-> **Respuesta Correcta: B**  
-> **Explicación**: **Dataflow Flex Templates** permiten a los desarrolladores empaquetar el entorno de ejecución completo, incluyendo dependencias personalizadas, bibliotecas C y paquetes Python, en una imagen de contenedor Docker estandarizada almacenada de forma segura en **Google Cloud Artifact Registry**. Esto garantiza una ejecución consistente y reproducible en producción y se integra de manera limpia con CI/CD y la orquestación de Cloud Composer.
+<Quiz
+  id="m2-l3-q3-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="¿Cómo debe un ingeniero de datos programar pruebas unitarias locales y automatizadas para una transformación de Apache Beam antes de desplegarla en Cloud Dataflow en producción?"
+  options={[
+    "A. Utilizar 'TestPipeline' y 'assert_that' de Beam con colecciones PCollection estáticas para comprobar la lógica localmente en memoria.",
+    "B. Desplegar el pipeline a los workers de Dataflow en producción e inspeccionar los logs en directo.",
+    "C. Crear un script que inserte registros de prueba en la tabla de producción de BigQuery.",
+    "D. Apache Beam no admite pruebas unitarias."
+  ]}
+  correctAnswer="A"
+  explanation="Apache Beam incorpora la utilidad `TestPipeline` junto a funciones de aserción (`assert_that`). Esto permite validar transformaciones localmente sobre colecciones en memoria dentro de pipelines de CI/CD antes de desplegar infraestructura en la nube."
+  distractors={{
+    B: "Probar directamente en producción incurre en costos innecesarios y expone el sistema a errores en vivo.",
+    C: "Insertar datos de prueba en tablas reales contamina los conjuntos de datos corporativos de producción.",
+    D: "Apache Beam cuenta con primitivas avanzadas de pruebas unitarias mediante `TestPipeline`."
+  }}
+/>

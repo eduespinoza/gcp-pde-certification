@@ -72,17 +72,61 @@ graph TD
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A marketing analytics company runs an Apache Spark job every night at 02:00 UTC that transforms customer clickstream data. The job takes 45 minutes to execute on a 20-node cluster. During the remaining 23 hours of the day, no Spark jobs run. The company wants to minimize compute costs and prevent infrastructure sprawl while ensuring that job failures do not occur due to machine preemption.
+<Quiz
+  id="m5-l1-q1"
+  domain="Domain 5: Operations & Reliability"
+  question="A marketing analytics company runs an Apache Spark job every night at 02:00 UTC that transforms customer clickstream data, taking 45 minutes on a 20-node cluster. During the remaining 23 hours of the day, no Spark jobs run. The company wants to minimize compute costs and prevent infrastructure sprawl while ensuring job failures do not occur due to machine preemption. Which architecture should the data engineer implement?"
+  options={[
+    "A. Keep a 20-node standard VM cluster running continuously 24/7 with a cron job on the master node.",
+    "B. Use Cloud Composer to spin up an ephemeral Dataproc cluster consisting of 2 standard primary worker nodes and 18 Spot VM secondary workers, execute the Spark job reading/writing from Cloud Storage, and automatically delete the cluster upon completion.",
+    "C. Provision a 20-node cluster composed entirely of Spot VMs, including the master node.",
+    "D. Run the Spark job on a single Compute Engine instance with 128 vCPUs."
+  ]}
+  correctAnswer="B"
+  explanation="Ephemeral clusters eliminate 23 hours of idle compute billing daily. Combining standard primary workers (to hold HDFS NameNode/YARN metadata safely) with Spot VM secondary workers reduces compute spend by up to 70% while ensuring preemption never causes cluster failure, and decoupling storage in GCS preserves data independently of cluster lifecycle."
+  distractors={{
+    A: "Keeping a 20-node cluster running 24/7 wastes 96% of daily compute spend on idle infrastructure.",
+    C: "Master and primary worker nodes should never use Spot VMs, because preemption of the master node aborts the entire Spark job immediately.",
+    D: "Running distributed Spark transformations on a single standalone Compute Engine VM creates a single point of failure and lacks managed autoscaling or Dataproc orchestration."
+  }}
+/>
 
-**Which architecture should the data engineer implement?**
+<Quiz
+  id="m5-l1-q2"
+  domain="Domain 5: Operations & Reliability"
+  question="A data platform team runs daily batch ETL jobs writing intermediate staging tables to a BigQuery dataset `analytics_scratch`. Over two years, the dataset has grown to 400 TB of forgotten temporary tables that analysts no longer query, driving up storage bills. You need an automated zero-code mechanism so future staging tables are automatically deleted 7 days after creation. What should you configure?"
+  options={[
+    "A. Set the default table expiration (`--default_table_expiration`) on the `analytics_scratch` dataset to 7 days (604,800 seconds).",
+    "B. Enable BigQuery Time Travel for 2 days on the dataset.",
+    "C. Create a Cloud Scheduler job that triggers a Compute Engine VM running `bq ls` and `bq rm`.",
+    "D. Transition the BigQuery dataset to Cloud Storage Archive class."
+  ]}
+  correctAnswer="A"
+  explanation="Setting the default table expiration on a BigQuery dataset automatically sets a TTL on every newly created table in that dataset (unless overridden), purging temporary scratch tables after 7 days with zero ongoing maintenance or scripts."
+  distractors={{
+    B: "Time Travel controls how long deleted/mutated historical states remain recoverable after table deletion or modification—it does not delete active tables.",
+    C: "Building custom cron/VM deletion scripts introduces unnecessary infrastructure when BigQuery has native dataset and partition expiration settings.",
+    D: "BigQuery manages its own storage tiers (Active vs Long-Term automatic discount after 90 days) and does not transition datasets to GCS Archive class."
+  }}
+/>
 
-- **A.** Keep a 20-node standard VM cluster running continuously 24/7 with a cron job on the master node.
-- **B.** Use Cloud Composer to spin up an ephemeral Dataproc cluster consisting of 2 standard primary worker nodes and 18 Spot VM secondary workers, execute the Spark job reading/writing from Cloud Storage, and automatically delete the cluster upon job completion.
-- **C.** Provision a 20-node cluster composed entirely of Spot VMs, including the master node.
-- **D.** Run the Spark job on a single Compute Engine instance with 128 vCPUs.
-
-> **Correct Answer: B**  
-> **Explanation**: Ephemeral clusters eliminate 23 hours of idle compute costs every day. Combining 2 standard primary workers (protecting HDFS metadata) with 18 Spot VM secondary workers reduces compute cost by up to 70% while ensuring job resilience, as secondary worker preemption does not cause data loss or cluster failure. Decoupling storage to GCS (`gs://`) ensures data persists independently of cluster lifecycle. Master nodes should never be Spot VMs (Option C).
+<Quiz
+  id="m5-l1-q3"
+  domain="Domain 5: Operations & Reliability"
+  question="An analyst organization executes ad-hoc PySpark scripts once a day via Cloud Composer. Managing Dataproc cluster sizing, initialization actions, and GCS bucket permissions for worker VMs has become an operational burden. They want pure per-second billing for Spark execution with zero VM cluster creation or deletion tasks. Which service should they adopt?"
+  options={[
+    "A. Dataproc Serverless (Batch Spark workloads via `DataprocCreateBatchOperator`).",
+    "B. Always-on Dataproc cluster with Enhanced Flexibility Mode (EFM) disabled.",
+    "C. Cloud Run with 16 GiB RAM executing Spark local mode.",
+    "D. Apache Hadoop on GKE Autopilot managed manually with Helm charts."
+  ]}
+  correctAnswer="A"
+  explanation="Dataproc Serverless executes Spark batch workloads without provisioning, configuring, or tearing down persistent GCE clusters. Google manages executor autoscaling automatically and bills strictly per second of vCPU, memory, and shuffle storage used during execution."
+  distractors={{
+    B: "Always-on Dataproc clusters still require cluster sizing and incur idle VM costs when jobs are not running.",
+    C: "Cloud Run is built for stateless HTTP/event microservices with strict execution timeouts and cannot orchestrate multi-node distributed Spark executors.",
+    D: "Self-managing Hadoop/Spark on Kubernetes via Helm charts increases operational overhead rather than eliminating infrastructure management."
+  }}
+/>

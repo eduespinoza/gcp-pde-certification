@@ -52,11 +52,11 @@ graph LR
 
 | Patrón de Fuente / Destino | Tecnología Recomendada | Modo de Procesamiento | Características |
 | :--- | :--- | :--- | :--- |
-| **Streaming de eventos de alto volumen** | Cloud Pub/Sub $\to$ Dataflow $\to$ Bigtable / BigQuery | Streaming en tiempo real | Latencia inferior al segundo, autoescalado horizontal, millones de mensajes/seg |
-| **Mensajería de microservicios (FIFO)** | Pub/Sub con Ordering Keys $\to$ Dataflow | Streaming | Garantiza el procesamiento ordenado por clave mientras escala horizontalmente |
-| **CDC de bases de datos transaccionales** | Datastream $\to$ BigQuery / GCS | Continuo / Micro-batch | Change Data Capture basado en logs con mínima carga sobre la base de datos |
-| **Exportaciones analíticas masivas** | BigQuery $\to$ Cloud Storage | Exportación batch | `EXPORT DATA` nativo con soporte para Parquet, CSV y JSON |
-| **Lecturas Key-Value de alto rendimiento** | Dataflow $\to$ Cloud Bigtable | Streaming / Batch | Rendimiento de escritura que escala linealmente con el número de nodos del cluster |
+| **Streaming de eventos de alto volumen** | Cloud Pub/Sub → Dataflow → Bigtable / BigQuery | Streaming en tiempo real | Latencia inferior al segundo, autoescalado horizontal, millones de mensajes/seg |
+| **Mensajería de microservicios (FIFO)** | Pub/Sub con Ordering Keys → Dataflow | Streaming | Garantiza el procesamiento ordenado por clave mientras escala horizontalmente |
+| **CDC de bases de datos transaccionales** | Datastream → BigQuery / GCS | Continuo / Micro-batch | Change Data Capture basado en logs con mínima carga sobre la base de datos |
+| **Exportaciones analíticas masivas** | BigQuery → Cloud Storage | Exportación batch | `EXPORT DATA` nativo con soporte para Parquet, CSV y JSON |
+| **Lecturas Key-Value de alto rendimiento** | Dataflow → Cloud Bigtable | Streaming / Batch | Rendimiento de escritura que escala linealmente con el número de nodos del cluster |
 
 ---
 
@@ -138,19 +138,63 @@ graph TD
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+---
 
-### Escenario:
-Tu organización aplica una regla de seguridad empresarial estricta: ninguna instancia de cómputo ni máquina virtual de workers puede tener direcciones IP externas (públicas), y los datos que fluyen hacia Google Cloud nunca deben transitar por la internet pública. Estás configurando un pipeline de Cloud Dataflow para leer archivos de Cloud Storage, transformarlos y cargarlos en BigQuery.
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-Cuando envías el job del pipeline, los workers de Dataflow no logran comunicarse con Cloud Storage y BigQuery, y el job se aborta.
+<Quiz
+  id="m2-l1-q1-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Tu organización aplica una directiva de seguridad estricta: ninguna máquina virtual puede tener direcciones IP públicas, y los datos no deben cruzar por la internet pública. Configuras un pipeline de Cloud Dataflow con '--no-use-public-ips' para leer archivos de Cloud Storage, transformarlos y cargarlos en BigQuery. Al enviar el trabajo, los workers de Dataflow no pueden comunicarse con Cloud Storage ni BigQuery y el trabajo falla. ¿Qué cambio de configuración debes realizar?"
+  options={[
+    "A. Conceder a la cuenta de servicio de Dataflow roles/owner en el proyecto.",
+    "B. Adjuntar una pasarela Cloud NAT a la VPC y asignar IPs públicas estáticas.",
+    "C. Habilitar Private Google Access en la subred donde se ejecutan los workers de Dataflow.",
+    "D. Crear un túnel Cloud VPN entre los workers y el endpoint de la API de BigQuery."
+  ]}
+  correctAnswer="C"
+  explanation="Cuando los workers de Dataflow se ejecutan sin IPs públicas (`--no-use-public-ips`), no pueden alcanzar las APIs de Google a menos que Private Google Access esté habilitado en su subred, enrutando el tráfico internamente por la red de Google sin salir a internet."
+  distractors={{
+    A: "Los permisos de IAM no resuelven la conectividad de red; sin Private Google Access, los paquetes de red no pueden alcanzar las APIs.",
+    B: "Cloud NAT permite salir a internet externo, lo cual no es necesario para APIs internas de Google y vulnera las directivas de seguridad.",
+    D: "Cloud VPN conecta redes locales con la nube, no máquinas virtuales internas con las APIs de Google."
+  }}
+/>
 
-**¿Qué cambio de configuración debes implementar?**
+<Quiz
+  id="m2-l1-q2-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Una plataforma móvil recibe 200,000 mensajes JSON por segundo vía Cloud Pub/Sub. El equipo analítico desea almacenar estos mensajes directamente en BigQuery con la mínima latencia. No se requiere ninguna transformación, enriquecimiento ni filtrado previo. ¿Cuál es el método de ingestión más económico y sencillo operativamente?"
+  options={[
+    "A. Crear una suscripción de tipo BigQuery Subscription directamente sobre el topic de Pub/Sub.",
+    "B. Desplegar un pipeline de streaming de Apache Beam en Cloud Dataflow.",
+    "C. Programar un script en Python sobre Compute Engine que consuma mensajes e inserte lotes con SQL INSERT.",
+    "D. Desplegar un cluster permanente de Dataproc con 5 nodos corriendo Spark Streaming."
+  ]}
+  correctAnswer="A"
+  explanation="Las suscripciones directas de BigQuery en Pub/Sub escriben mensajes directamente en las tablas sin requerir pipelines de Dataflow ni máquinas virtuales, minimizando los costos y la administración de infraestructura."
+  distractors={{
+    B: "Dataflow añade costos de máquinas virtuales de workers innecesarios cuando no se requiere lógica de transformación.",
+    C: "Compute Engine exige gestión de sistemas operativos, scripts de recuperación y satura los límites de cuota de la API.",
+    D: "Un cluster persistente de Dataproc genera costos continuos por recursos ociosos."
+  }}
+/>
 
-- **A.** Otorgar a la cuenta de servicio del worker de Dataflow `roles/owner` en el proyecto.
-- **B.** Adjuntar un gateway de Cloud NAT a la VPC y asignar direcciones IP públicas estáticas al router NAT.
-- **C.** Habilitar **Private Google Access** en la subred donde se aprovisionan las instancias de workers de Dataflow.
-- **D.** Aprovisionar un túnel de Cloud VPN entre los workers de Dataflow y el endpoint de la API de BigQuery.
-
-> **Respuesta Correcta: C**  
-> **Explicación**: Cuando las VMs de workers de Dataflow se aprovisionan sin direcciones IP públicas (mediante `--no-use-public-ips`), no pueden resolver ni alcanzar las APIs de Google (como Cloud Storage, BigQuery o Cloud Pub/Sub) a menos que **Private Google Access** esté habilitado en su subred. Habilitar Private Google Access enruta el tráfico de las APIs completamente a través de la red interna privada de Google sin requerir IPs públicas ni NAT.
+<Quiz
+  id="m2-l1-q3-es"
+  domain="Dominio 2: Ingestión y Procesamiento"
+  question="Un arquitecto de infraestructura debe diseñar una solución de streaming para 10 millones de eventos diarios continuos. La restricción principal de negocio es minimizar los costos de mensajería hasta un 80%, y el equipo puede preasignar capacidad fija de particiones y almacenamiento zonal. ¿Qué servicio de mensajería debe seleccionarse?"
+  options={[
+    "A. Pub/Sub Lite",
+    "B. Cloud Pub/Sub Estándar",
+    "C. Cloud Tasks",
+    "D. Firestore Realtime Listeners"
+  ]}
+  correctAnswer="A"
+  explanation="Pub/Sub Lite ofrece hasta un 80% de ahorro en flujos de datos predecibles de alto volumen donde los ingenieros pueden gestionar la capacidad aprovisionada por partición zonal."
+  distractors={{
+    B: "Pub/Sub Estándar ofrece autoescalado serverless elástico pero resulta más costoso para volúmenes constantes y predecibles.",
+    C: "Cloud Tasks está diseñado para la ejecución asíncrona controlada de tareas y microservicios, no para ingesta de eventos masivos.",
+    D: "Firestore listeners está pensado para sincronización de documentos en aplicaciones cliente, no para streaming masivo de eventos empresariales."
+  }}
+/>
