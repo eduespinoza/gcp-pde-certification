@@ -24,7 +24,20 @@ const config = {
       onBrokenMarkdownLinks: 'warn',
     },
   },
-  themes: ['@docusaurus/theme-mermaid'],
+  themes: [
+    '@docusaurus/theme-mermaid',
+    [
+      require.resolve('@easyops-cn/docusaurus-search-local'),
+      {
+        hashed: true,
+        language: ['en', 'es'],
+        indexDocs: true,
+        indexBlog: false,
+        indexPages: false,
+        docsRouteBasePath: '/docs',
+      },
+    ],
+  ],
 
   clientModules: [
     require.resolve('./src/clientModules/mermaidFix.js'),
@@ -84,13 +97,18 @@ const config = {
             label: 'Study Curriculum',
           },
           {
+            to: '/docs/case-studies/iot-telemetry-fleet',
+            label: 'Case Studies',
+            position: 'left',
+          },
+          {
             to: '/docs/exam-prep/master-cheat-sheet',
             label: 'Cheat Sheet',
             position: 'left',
           },
           {
-            to: '/docs/exam-prep/practice-exam-questions',
-            label: 'Practice Questions',
+            to: '/docs/exam-prep/mock-exam-1',
+            label: 'Mock Exams',
             position: 'left',
           },
           {

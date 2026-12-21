@@ -88,17 +88,61 @@ Para protegerte contra costos en la nube descontrolados:
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-### Escenario:
-Un pipeline de streaming de Dataflow consume mensajes de Cloud Pub/Sub y escribe registros analíticos en Cloud Bigtable. A las 14:00, se activan las alarmas operativas: la métrica **Pub/Sub oldest unacknowledged message age** aumenta rápidamente, y la latencia del sistema de Dataflow ha pasado de 2 segundos a 35 minutos. Al inspeccionar Cloud Monitoring, observas que las VMs worker de Dataflow han alcanzado el límite configurado `--maxNumWorkers`, con un 95% de utilización de CPU en todos los workers.
+<Quiz
+  id="m5-l4-q1"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Un pipeline de streaming de Dataflow consume de Cloud Pub/Sub y escribe en Cloud Bigtable. A las 14:00 se disparan alertas: la métrica Pub/Sub oldest unacknowledged message age sube rápidamente, la latencia de Dataflow salta de 2 segundos a 35 minutos y las VMs worker alcanzaron `--maxNumWorkers` con 95% de CPU. ¿Cuál es el primer diagnóstico y remediación?"
+  options={[
+    "A. Eliminar el topic de Pub/Sub y volver a crearlo.",
+    "B. Inspeccionar la utilización de CPU y latencia de escritura de Cloud Bigtable en Cloud Monitoring; si Bigtable está limitando escrituras o sufriendo hot-spotting, agregar nodos o corregir el hashing de row-key y aumentar `--maxNumWorkers`.",
+    "C. Cambiar Dataflow a DirectRunner.",
+    "D. Otorgar permisos `roles/owner` a la cuenta de servicio de Dataflow."
+  ]}
+  correctAnswer="B"
+  explanation="El aumento en la antigüedad de mensajes sin ACK en Pub/Sub y del system lag en Dataflow junto con workers saturados al 95% indica contrapresión o limitación en el sink. Al escribir en Bigtable, el throttling del sink (100% CPU o hot-spotting por row-key deficiente) bloquea los workers de Dataflow, elevando CPU y latencia. Escalar Bigtable o corregir row keys desbloquea el pipeline."
+  distractors={{
+    A: "Eliminar el topic borra permanentemente mensajes productivos sin resolver la saturación del sink.",
+    C: "DirectRunner ejecuta pruebas locales en una sola máquina y no escala a streaming en producción.",
+    D: "Elevar permisos a `roles/owner` viola el mínimo privilegio y no resuelve saturación de cómputo ni del sink Bigtable."
+  }}
+/>
 
-**¿Cuál es el primer paso de diagnóstico y la remediación recomendada?**
+<Quiz
+  id="m5-l4-q2"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Los analistas financieros reportan que las consultas diarias tardan ocasionalmente 40 minutos aunque procesan pocos datos. Necesitas inspeccionar metadatos históricos de jobs en el proyecto—específicamente detectar consultas con mayor tiempo de espera de slots (`first_stage_wait_ms`), `total_slot_ms` y bytes facturados durante los últimos 14 días usando SQL. ¿Qué vista del sistema debes consultar?"
+  options={[
+    "A. `SELECT * FROM \`region-us\`.INFORMATION_SCHEMA.JOBS_BY_PROJECT`",
+    "B. `SELECT * FROM \`my_dataset\`.__TABLES__`",
+    "C. Registros de Cloud Storage Object Lifecycle.",
+    "D. `SHOW PROCESSLIST;` en Cloud Spanner."
+  ]}
+  correctAnswer="A"
+  explanation="`region-<REGION>.INFORMATION_SCHEMA.JOBS_BY_PROJECT` ofrece telemetría detallada por job (total_slot_ms, total_bytes_billed, job_stages, tiempos de espera, user_email) en todo el proyecto, permitiendo diagnosticar contención de slots, sesgo (skew) y consultas costosas directamente con SQL."
+  distractors={{
+    B: "`__TABLES__` solo muestra conteo de filas estático y tamaño en bytes dentro de un dataset, no telemetría de ejecución ni tiempos de espera.",
+    C: "Los registros de ciclo de vida de GCS solo registran transiciones de clase y eliminaciones de objetos.",
+    D: "Las listas de procesos de Cloud Spanner rastrean transacciones OLTP relacionales, no slots analíticos de BigQuery."
+  }}
+/>
 
-- **A.** Eliminar el topic de Pub/Sub y volver a crearlo.
-- **B.** Inspeccionar las métricas de utilización de CPU y latencia de escritura de Cloud Bigtable en Cloud Monitoring; si Bigtable está limitando las escrituras o presenta hot-spotting, agrega nodos de Bigtable o revisa el diseño de row-key, y aumenta `--maxNumWorkers` de Dataflow.
-- **C.** Cambiar Dataflow a DirectRunner.
-- **D.** Otorgar permisos `roles/owner` a la cuenta de servicio de Dataflow.
-
-> **Respuesta Correcta: B**  
-> **Explicación**: Un aumento en la antigüedad del backlog de Pub/Sub y en el system lag de Dataflow, junto con la CPU de los workers al máximo, indica que el pipeline está bloqueado. En arquitecturas de streaming que escriben en Cloud Bigtable, la limitación del sink (por ejemplo, CPU de Bigtable al 100% o hot-spotting debido a un hashing de row-key deficiente) hace que los workers de Dataflow se acumulen y encolen registros en memoria, elevando la CPU y el lag. Revisar las métricas de Bigtable y escalar la capacidad / corregir los hotspots de claves elimina el cuello de botella.
+<Quiz
+  id="m5-l4-q3"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Otro equipo nota que su job de streaming en Dataflow que escribe de Pub/Sub a BigQuery muestra una edad creciente del watermark (`data_watermark_age`), PERO la utilización de CPU de los workers está cerca del 10% y no se ha alcanzado `--maxNumWorkers`. ¿Cuál es la causa raíz más probable?"
+  options={[
+    "A. Los workers están limitados por I/O o bloqueados esperando llamadas síncronas externas/contrapresión del streaming sink, o bien una clave caliente en un `DoFn` con estado / timeout de API externa en lugar de saturación de CPU.",
+    "B. Cloud Composer se quedó sin Celery worker slots.",
+    "C. Las tablas de BigQuery pasaron automáticamente a almacenamiento Coldline.",
+    "D. Pub/Sub eliminó automáticamente mensajes tras 5 minutos."
+  ]}
+  correctAnswer="A"
+  explanation="Un lag creciente de watermark combinado con CPU muy baja (~10%) indica que los workers están bloqueados esperando en lugar de procesando cómputo. Causas frecuentes incluyen llamadas lentas a APIs externas dentro de un `DoFn`, limitación de cuotas del sink o una clave caliente (hot key) bloqueando `GroupByKey` y frenando el avance del watermark."
+  distractors={{
+    B: "Una vez iniciado, un job streaming de Dataflow corre continuamente en VMs de GCE independiente de los Celery workers de Composer.",
+    C: "La tarifa de almacenamiento a largo plazo de BigQuery es solo un descuento tras 90 días sin modificar y no afecta la latencia de ingesta.",
+    D: "La retención predeterminada de mensajes en Pub/Sub es de 7 días (configurable hasta 31), no 5 minutos."
+  }}
+/>

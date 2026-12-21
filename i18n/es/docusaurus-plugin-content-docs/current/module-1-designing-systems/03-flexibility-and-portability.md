@@ -114,19 +114,63 @@ graph TD
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+---
 
-### Escenario:
-Una empresa multinacional tiene 500 TB de datos históricos de telemetría almacenados en Amazon S3 en formato Apache Parquet. El equipo de inteligencia de negocios en Google Cloud quiere ejecutar consultas analíticas combinando estos datos históricos con datos de ventas recientes almacenados en BigQuery en `us-central1`. El Director de Seguridad de la Información (CISO) y el CFO han establecido dos reglas:
-1. Ningún dato de telemetría sin procesar puede ser copiado permanentemente ni transferido por egreso a través de internet público hacia Google Cloud debido a costos de ancho de banda y mandatos de cumplimiento.
-2. Los analistas deben usar SQL estándar y la interfaz de BigQuery sin gestionar ningún cluster de VMs.
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-**¿Cuál es la arquitectura recomendada?**
+<Quiz
+  id="m1-l3-q1-es"
+  domain="Dominio 1: Flexibilidad y Portabilidad"
+  question="Una empresa multinacional tiene 500 TB de datos históricos de telemetría almacenados en Amazon S3 en formato Apache Parquet. El equipo de BI en Google Cloud desea ejecutar consultas analíticas combinando estos datos con información reciente en BigQuery en us-central1. Requisitos: (1) Ningún dato sin procesar puede copiarse permanentemente ni transferirse por salida de red hacia Google Cloud; (2) Los analistas deben usar SQL estándar y la interfaz de BigQuery sin gestionar clusters de máquinas virtuales. ¿Cuál es la arquitectura recomendada?"
+  options={[
+    "A. Crear un pipeline de Dataflow para leer objetos de S3 y cargarlos en BigQuery.",
+    "B. Configurar BigQuery Omni en AWS, crear un dataset externo que haga referencia al bucket de S3 y ejecutar las consultas localmente dentro de AWS usando la consola de BigQuery.",
+    "C. Desplegar un cluster de Dataproc en Compute Engine con el conector Spark-S3 para leer los datos y escribir en BigQuery.",
+    "D. Usar Storage Transfer Service para sincronizar todos los archivos Parquet a un bucket multirregional de GCS cada mañana."
+  ]}
+  correctAnswer="B"
+  explanation="BigQuery Omni ejecuta consultas directamente contra los datos en Amazon S3 corriendo nodos de cómputo Dremel dentro de AWS. Los datos sin procesar permanecen en S3, evitando costos de salida de red y cumpliendo con las políticas de seguridad, mientras los analistas usan SQL estándar en BigQuery."
+  distractors={{
+    A: "Mover 500 TB entre nubes genera gastos enormes de salida de red ($0.09/GB) y duplica el almacenamiento.",
+    C: "Dataproc requiere administración de máquinas virtuales y sigue transfiriendo los datos por internet.",
+    D: "Sincronizar 500 TB diariamente a GCS resulta prohibitivo en tiempo y costo de egreso."
+  }}
+/>
 
-- **A.** Crear un pipeline de Dataflow para leer objetos de S3 y transmitirlos por streaming a un dataset de BigQuery.
-- **B.** Configurar BigQuery Omni en AWS, crear un dataset externo que haga referencia al bucket de S3 y ejecutar consultas localmente dentro de AWS usando BigQuery Studio.
-- **C.** Desplegar un cluster de Dataproc en Compute Engine, usar el conector Spark-S3 para leer los datos y escribir la salida en BigQuery.
-- **D.** Usar Storage Transfer Service para sincronizar todos los archivos Parquet a un bucket de GCS multi-región cada mañana.
+<Quiz
+  id="m1-l3-q2-es"
+  domain="Dominio 1: Flexibilidad y Portabilidad"
+  question="Un equipo de ingeniería de datos desea gestionar sus pipelines de transformación en BigQuery mediante archivos SQL declarativos, control de versiones en Git, aserciones automáticas de calidad y árboles de dependencias. ¿Qué servicio nativo de Google Cloud ofrece esto?"
+  options={[
+    "A. Dataform",
+    "B. Cloud Data Fusion",
+    "C. Cloud Dataproc",
+    "D. Cloud Workflows"
+  ]}
+  correctAnswer="A"
+  explanation="Dataform permite desarrollar, versionar y orquestar pipelines SQL en BigQuery utilizando SQLX, gestión de dependencias integrada mediante ref() y aserciones de calidad de datos."
+  distractors={{
+    B: "Cloud Data Fusion es una herramienta visual basada en CDAP.",
+    C: "Dataproc gestiona clusters de Spark/Hadoop y requiere desarrollo en Scala/Python/Java.",
+    D: "Cloud Workflows orquesta microservicios mediante YAML, no árboles de dependencias SQL."
+  }}
+/>
 
-> **Respuesta Correcta: B**  
-> **Explicación**: BigQuery Omni permite ejecutar consultas directamente contra datos almacenados en Amazon S3 ejecutando nodos de cómputo de BigQuery dentro de AWS. Los datos sin procesar permanecen en S3, evitando cargos de egreso y violaciones de cumplimiento, mientras los analistas usan SQL estándar de BigQuery. Las opciones A, C y D requieren mover el dataset de 500 TB a través de internet hacia Google Cloud, violando los requisitos del CISO y el CFO.
+<Quiz
+  id="m1-l3-q3-es"
+  domain="Dominio 1: Flexibilidad y Portabilidad"
+  question="Una corporación adopta una arquitectura Data Mesh. Diez equipos de dominio de negocio poseen datasets almacenados en decenas de buckets de Cloud Storage y datasets de BigQuery en múltiples proyectos de GCP. El equipo central de gobernanza exige directivas de seguridad unificadas, descubrimiento automático de esquemas y monitorización de calidad sin trasladar los archivos físicos a un almacén centralizado. ¿Qué servicio satisface estos requisitos?"
+  options={[
+    "A. Dataplex",
+    "B. Cloud Storage Transfer Service",
+    "C. BigQuery Data Transfer Service",
+    "D. Cloud Memorystore"
+  ]}
+  correctAnswer="A"
+  explanation="Dataplex está diseñado específicamente para la gobernanza de Data Mesh. Agrupa activos distribuidos de almacenamiento en lagos y zonas lógicas a través de múltiples proyectos sin mover datos, automatizando el catálogo de metadatos, el linaje y las auditorías de calidad (Auto DQ)."
+  distractors={{
+    B: "Storage Transfer Service copia archivos entre buckets, vulnerando el requisito de no mover datos.",
+    C: "BigQuery DTS importa datos desde plataformas externas hacia BigQuery, no gestiona mallas de datos distribuidas.",
+    D: "Cloud Memorystore es un servicio de memoria caché en memoria."
+  }}
+/>

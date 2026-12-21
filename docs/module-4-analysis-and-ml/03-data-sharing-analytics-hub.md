@@ -82,20 +82,61 @@ graph LR
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A market research agency aggregates credit card transaction trends across hundreds of retailers. The agency wants to provide 50 enterprise client companies with real-time access to daily category sales benchmarks. The engineering lead requires that:
-1. Data must be shared without physically copying or exporting petabytes of data daily.
-2. Clients must see new sales data the second it is published by the agency.
-3. The computational costs of querying the benchmarks must be paid for by the individual client companies, not the research agency.
+<Quiz
+  id="m4-l3-q1"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="A market research agency aggregates credit card transaction trends across hundreds of retailers and wants to provide 50 enterprise client companies with real-time access to daily sales benchmarks. Engineering mandates that: 1) Data must be shared without copying or exporting petabytes daily, 2) Clients see updates immediately upon publication, and 3) Query compute costs must be paid by each individual client company rather than the agency. Which BigQuery feature should be implemented?"
+  options={[
+    "A. Create a Dataflow pipeline writing daily CSV files to a public Cloud Storage bucket.",
+    "B. Grant roles/bigquery.dataViewer to each client's Google Group directly on the agency's internal BigQuery dataset.",
+    "C. Publish the datasets to an Analytics Hub Data Exchange and have clients subscribe to create linked datasets in their own Google Cloud projects.",
+    "D. Write a Python script to execute EXPORT DATA into each client's individual BigQuery project every midnight."
+  ]}
+  correctAnswer="C"
+  explanation="Analytics Hub enables publishers to share datasets via Data Exchanges. Subscribers create read-only linked datasets inside their own GCP projects accessing live data via zero-copy references (real-time freshness, zero storage duplication), and all query compute slots/bytes scanned are billed directly to each subscriber's project."
+  distractors={{
+    A: "Writing CSVs to a public bucket creates security/compliance risks, delays freshness, and duplicates storage.",
+    B: "Direct IAM viewer access on an internal dataset risks hitting the agency's project slot quotas and blurs publisher-subscriber isolation and monetization.",
+    D: "Nightly EXPORT DATA pipelines duplicate petabytes of storage, break real-time freshness, and add brittle operational overhead."
+  }}
+/>
 
-**Which BigQuery feature should the data engineer implement?**
+<Quiz
+  id="m4-l3-q2"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="Two competing pharmaceutical companies want to collaborate in BigQuery to measure combined clinical trial overlaps. Neither company is allowed to execute SELECT * on the partner's raw patient table or inspect cohorts containing fewer than 50 individuals (preventing re-identification attacks). Which Analytics Hub capability enforces these privacy guardrails natively?"
+  options={[
+    "A. Authorized Views without any aggregation restrictions.",
+    "B. Analytics Hub Data Clean Rooms with Differential Privacy / Aggregation Thresholds (COUNT >= 50) and join-only column protections.",
+    "C. Exporting both tables to Google Sheets and hiding columns.",
+    "D. Granting roles/bigquery.dataOwner to both companies on a shared GCS bucket."
+  ]}
+  correctAnswer="B"
+  explanation="Analytics Hub Data Clean Rooms let mutually untrusted parties analyze shared datasets together while strictly enforcing publisher-defined analysis rules: banning row-level SELECT * dumps, locking sensitive ID columns as join-only, and enforcing minimum aggregation thresholds (e.g., COUNT(*) >= 50) or differential privacy noise."
+  distractors={{
+    A: "Standard Authorized Views do not dynamically inspect arbitrary subscriber query ASTs to block sub-threshold cohorts across multi-party clean-room joins.",
+    C: "Exporting clinical data to Sheets violates compliance, exposes raw records, and fails at warehouse scale.",
+    D: "GCS dataOwner access allows reading raw unmasked objects directly."
+  }}
+/>
 
-- **A.** Create a Dataflow pipeline that writes daily CSV files to a public Cloud Storage bucket.
-- **B.** Grant the `roles/bigquery.dataViewer` role to each client's Google Group on the agency's internal BigQuery dataset.
-- **C.** Publish the datasets to an **Analytics Hub Data Exchange** and have clients subscribe to create linked datasets in their own Google Cloud projects.
-- **D.** Write a Python script to execute `EXPORT DATA` into each client's individual BigQuery project every midnight.
-
-> **Correct Answer: C**  
-> **Explanation**: **Analytics Hub** enables publishers to share datasets via data exchanges. Subscribers create **linked datasets** in their own GCP projects. Data is accessed via zero-copy reference (real-time freshness without replication), and the compute query slot costs are entirely charged to the subscriber's project, fulfilling all business requirements. Option B gives direct access to internal datasets and risks exhausting the agency's query quotas or billing them for client queries. Options A and D involve expensive, brittle daily data replication.
+<Quiz
+  id="m4-l3-q3"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="Within a single company, the HR analytics team owns a BigQuery dataset `hr_raw.employees` containing salaries and SSNs. They want finance analysts to query department headcounts and total payroll costs via a reporting view in `finance_reporting.dept_summary` without giving finance analysts any IAM read permissions on `hr_raw`. What should be configured?"
+  options={[
+    "A. Configure `finance_reporting` as an Authorized Dataset (or authorize the specific reporting view) inside the `hr_raw` dataset's sharing permissions.",
+    "B. Grant finance analysts roles/bigquery.admin at the organization level.",
+    "C. Copy the entire `hr_raw.employees` table with SSNs into `finance_reporting` nightly.",
+    "D. Enable VPC Service Controls egress rules for Finance."
+  ]}
+  correctAnswer="A"
+  explanation="An Authorized View (or Authorized Dataset containing multiple views) delegates query permission from `hr_raw` to the approved view in `finance_reporting`. Finance analysts only receive `roles/bigquery.dataViewer` on `finance_reporting` and have zero direct IAM access to query `hr_raw.employees`."
+  distractors={{
+    B: "Organization-wide bigquery.admin grants full access to all raw salaries and SSNs, violating least privilege.",
+    C: "Copying raw tables with SSNs exposes PII to finance analysts and duplicates storage.",
+    D: "VPC Service Controls establish network perimeters to prevent data exfiltration, not SQL row/column view delegation inside BigQuery."
+  }}
+/>

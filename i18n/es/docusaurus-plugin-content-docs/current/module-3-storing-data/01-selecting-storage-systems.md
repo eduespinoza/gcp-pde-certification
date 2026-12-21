@@ -105,17 +105,63 @@ Bigtable mantiene múltiples versiones de los datos de cada celda. Las política
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+---
 
-### Escenario:
-Un fabricante de vehículos autónomos conectados recibe telemetría de 500,000 vehículos cada segundo. Cada vehículo transmite ubicación GPS, velocidad, temperatura del motor y códigos de diagnóstico. El sistema de ingesta debe soportar más de 1,500,000 operaciones de escritura por segundo con latencia inferior a 10ms. Los ingenieros de analítica consultan periódicamente las últimas 24 horas de datos para VINs de vehículos individuales. La arquitectura de datos debe escalar horizontalmente agregando nodos a medida que la flota de vehículos se expande.
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-**¿Qué servicio de Google Cloud debería elegir el ingeniero de datos para almacenar esta telemetría en tiempo real?**
+<Quiz
+  id="m3-l1-q1-es"
+  domain="Dominio 3: Almacenamiento de Datos"
+  question="Un fabricante de vehículos autónomos conectados recibe telemetría de 500,000 vehículos cada segundo. Cada coche transmite ubicación GPS, velocidad y diagnósticos. El sistema debe soportar más de 1,500,000 escrituras por segundo con latencia inferior a 10 ms. Los ingenieros consultan periódicamente las últimas 24 horas de datos por número VIN. La arquitectura debe escalar añadiendo nodos conforme crezca la flota. ¿Qué servicio de Google Cloud debe elegirse?"
+  options={[
+    "A. Cloud Spanner en configuración multirregional.",
+    "B. Cloud SQL for PostgreSQL con 10 réplicas de lectura.",
+    "C. Cloud Bigtable con una clave de fila optimizada que comience con VIN y marca temporal invertida.",
+    "D. Cloud Firestore en modo Datastore."
+  ]}
+  correctAnswer="C"
+  explanation="Cloud Bigtable está diseñado para un rendimiento masivo de escritura (millones de escrituras/segundo), latencias sub-10ms y escalado horizontal a petabytes. Diseñar la clave con VIN y tiempo invertido permite escaneos de rango instantáneos sobre las últimas 24 horas."
+  distractors={{
+    A: "Cloud Spanner está diseñado para transacciones relacionales ACID multirregionales y su costo por operación de escritura es significativamente mayor.",
+    B: "Cloud SQL tiene un único nodo primario de escritura y no puede procesar 1.5 millones de escrituras por segundo.",
+    D: "Cloud Firestore está enfocado en sincronización de documentos web y móviles, no en millones de eventos por segundo de telemetría."
+  }}
+/>
 
-- **A.** Cloud Spanner con una configuración multi-regional.
-- **B.** Cloud SQL for PostgreSQL configurado con 10 réplicas de lectura.
-- **C.** Cloud Bigtable con un row key optimizado que comienza con `VIN#Timestamp`.
-- **D.** Cloud Firestore en modo Datastore.
+<Quiz
+  id="m3-l1-q2-es"
+  domain="Dominio 3: Almacenamiento de Datos"
+  question="Una corporación almacena 200 TB de documentos de auditoría en Cloud Storage. Reglas de negocio: los documentos se consultan activamente los primeros 30 días, una vez al mes entre el día 31 y 90, una vez al año entre el día 91 y 365, y menos de una vez por década tras el primer año. ¿Qué reglas de ciclo de vida minimizan los costos totales?"
+  options={[
+    "A. Transición de Standard a Nearline a los 30 días, a Coldline a los 90 días, y a Archive a los 365 días.",
+    "B. Mantener todos los objetos en almacenamiento Standard de forma permanente.",
+    "C. Escribir directamente en clase Archive el día 1.",
+    "D. Eliminar todos los objetos a los 90 días."
+  ]}
+  correctAnswer="A"
+  explanation="La gestión de ciclo de vida traslada los datos a clases más baratas según el patrón de acceso: Standard (activo) → Nearline (mínimo 30 días) → Coldline (mínimo 90 días) → Archive (mínimo 365 días), logrando un ahorro masivo mientras mantiene acceso inmediato."
+  distractors={{
+    B: "Mantener los datos en Standard genera la factura de almacenamiento más costosa.",
+    C: "Archive cobra penalizaciones elevadas por lecturas en los primeros 365 días, encareciendo el primer mes de uso activo.",
+    D: "Eliminar objetos incumple las directivas legales de auditoría."
+  }}
+/>
 
-> **Respuesta Correcta: C**  
-> **Explicación**: **Cloud Bigtable** está diseñado específicamente para throughput masivo de escritura (millones de escrituras por segundo), latencia inferior a 10 milisegundos y escalamiento horizontal a escala de petabytes. Un diseño de row-key como `VIN#Timestamp` agrupa todos los eventos de un vehículo dado de forma secuencial, haciendo que los range scans de las últimas 24 horas de telemetría de un vehículo sean extremadamente rápidos. Cloud Spanner (Opción A) está diseñado para cargas de trabajo ACID relacionales multi-región y es significativamente más costoso por operación de escritura. Cloud SQL (Opción B) no puede sostener 1.5M escrituras/segundo (limitado a 64TB y escrituras de master único).
+<Quiz
+  id="m3-l1-q3-es"
+  domain="Dominio 3: Almacenamiento de Datos"
+  question="Una empresa de videojuegos requiere una caché de sesiones para jugadores conectados en línea. El sistema debe responder en menos de un milisegundo en lecturas y escrituras, soportar estructuras complejas (sets, hashes, sorted sets) y ofrecer conmutación automática entre zonas en menos de 30 segundos. ¿Qué servicio debe elegirse?"
+  options={[
+    "A. Cloud Memorystore para Redis en el nivel de Alta Disponibilidad (Standard).",
+    "B. Cloud Bigtable con discos HDD.",
+    "C. Cloud Storage Multi-Region.",
+    "D. Compute Engine con discos Local SSD adjuntos."
+  ]}
+  correctAnswer="A"
+  explanation="Cloud Memorystore para Redis proporciona una capa de memoria caché en RAM con latencia sub-milisegundo. El nivel Standard crea automáticamente una réplica en otra zona con conmutación en ~30 segundos."
+  distractors={{
+    B: "Bigtable ofrece tiempos sub-10ms (más lento que RAM sub-milisegundo), y los discos HDD no están pensados para caché de baja latencia.",
+    C: "Cloud Storage es un almacén de objetos con tiempos de 50 a 100 ms.",
+    D: "Los discos Local SSD son efímeros para una sola máquina virtual y pierden los datos si la VM se reinicia."
+  }}
+/>

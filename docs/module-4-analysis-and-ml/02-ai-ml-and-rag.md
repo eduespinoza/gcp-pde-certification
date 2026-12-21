@@ -149,17 +149,61 @@ FROM
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A large healthcare network has 2,000,000 PDF medical research documents stored in Google Cloud Storage. Clinical researchers want to ask natural language questions in an internal web portal and receive answers citing the exact passages from the research papers. The data engineering team must design a scalable, serverless pipeline to index the documents and retrieve the most semantically relevant paragraphs for the LLM prompt.
+<Quiz
+  id="m4-l2-q1"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="A large healthcare network stores 2,000,000 PDF medical research documents in Google Cloud Storage. Clinical researchers want to ask natural language questions in an internal web portal and receive answers citing the exact passages from the research papers. The data engineering team must design a scalable, serverless pipeline to index the documents and retrieve the most semantically relevant paragraphs for an LLM prompt. Which architecture provides the most efficient, scalable Google Cloud implementation?"
+  options={[
+    "A. Write a Python script on Compute Engine to download all PDFs, extract text, and write raw text into Cloud Memorystore for Redis.",
+    "B. Create a BigLake Object Table over the Cloud Storage PDFs, parse the text chunks, generate embeddings using BigQuery ML.GENERATE_EMBEDDING connected to Vertex AI, build a BigQuery Vector Index with Cosine distance, and retrieve matching passages using VECTOR_SEARCH().",
+    "C. Train a custom TensorFlow neural network on Dataproc to classify each PDF into 10 static categories.",
+    "D. Load the PDF binary blobs into Cloud Spanner and perform regex full-text searches."
+  ]}
+  correctAnswer="B"
+  explanation="BigLake Object Tables allow BigQuery to read and reference unstructured documents in GCS. Generating vector embeddings with ML.GENERATE_EMBEDDING and querying via BigQuery's native VECTOR_SEARCH() backed by an IVF Vector Index delivers a fully serverless, petabyte-scale semantic retrieval layer for production RAG."
+  distractors={{
+    A: "Downloading 2M PDFs onto a single Compute Engine VM and storing raw text in Redis lacks semantic vector similarity and creates RAM/scaling bottlenecks.",
+    C: "Static 10-category classification cannot retrieve specific relevant paragraphs answering open-ended natural language questions.",
+    D: "Regex searches on PDF binary blobs in Spanner are prohibitively expensive and cannot capture semantic meaning."
+  }}
+/>
 
-**Which architecture provides the most efficient, scalable Google Cloud implementation?**
+<Quiz
+  id="m4-l2-q2"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="A telecom company's SQL data analysts want to predict customer churn using 50 million historical subscriber rows already residing in BigQuery. They want to train a gradient boosted decision tree model quickly without exporting data to GCS, provisioning PyTorch VMs, or writing Python code. Which BigQuery ML syntax should they execute?"
+  options={[
+    "A. CREATE MODEL `proj.ds.churn_model` OPTIONS(model_type='BOOSTED_TREE_CLASSIFIER', input_label_cols=['churned']) AS SELECT ...",
+    "B. CREATE MODEL `proj.ds.churn_model` OPTIONS(model_type='KMEANS', input_label_cols=['churned']) AS SELECT ...",
+    "C. Export the table to CSV and use Cloud Vision AutoML.",
+    "D. Use ML.GENERATE_TEXT directly on numeric tabular metrics without training a supervised model."
+  ]}
+  correctAnswer="A"
+  explanation="BigQuery ML (BQML) lets SQL analysts build, evaluate, and run inference on ML models directly inside BigQuery without data movement. Because churn prediction is a binary supervised classification problem over tabular data and a boosted tree is requested, model_type='BOOSTED_TREE_CLASSIFIER' with input_label_cols=['churned'] is the exact option."
+  distractors={{
+    B: "KMEANS is an unsupervised clustering algorithm and does not accept input_label_cols for supervised churn classification.",
+    C: "Cloud Vision is for image recognition, and exporting data out of BigQuery violates the zero-export SQL-only constraint.",
+    D: "ML.GENERATE_TEXT invokes remote foundation LLMs for unstructured text generation rather than training structured tabular classifiers."
+  }}
+/>
 
-- **A.** Write a Python script on Compute Engine to download all PDFs, extract text, and write raw text into Cloud Memorystore for Redis.
-- **B.** Create a BigLake Object Table over the Cloud Storage PDFs, parse the text chunks, generate embeddings using BigQuery `ML.GENERATE_EMBEDDING` connected to Vertex AI, build a BigQuery Vector Index with Cosine distance, and retrieve matching passages using `VECTOR_SEARCH()`.
-- **C.** Train a custom TensorFlow neural network on Dataproc to classify each PDF into 10 static categories.
-- **D.** Load the PDF binary blobs into Cloud Spanner and perform regex full-text searches.
-
-> **Correct Answer: B**  
-> **Explanation**: BigLake Object Tables allow BigQuery to read and process unstructured documents residing in Cloud Storage. Generating vector embeddings with `ML.GENERATE_EMBEDDING` and using BigQuery's native `VECTOR_SEARCH()` with an IVF vector index provides a fully serverless, highly optimized semantic retrieval mechanism that powers production RAG systems at petabyte scale. Redis (Option A) and Spanner regex (Option D) do not provide semantic vector embeddings.
+<Quiz
+  id="m4-l2-q3"
+  domain="Domain 4: Analyzing & Modeling Data"
+  question="An enterprise uses ML.GENERATE_TEXT in BigQuery via a Cloud Resource Connection to Vertex AI Gemini Pro to summarize customer support transcripts stored in BigQuery. During batch processing of 100,000 rows, the query fails with Permission Denied when BigQuery calls the Vertex AI endpoint. What is the most likely missing IAM configuration?"
+  options={[
+    "A. The user running the query lacks roles/compute.admin.",
+    "B. The BigLake / Vertex AI Cloud Resource Connection's Service Account was not granted roles/aiplatform.user on the project.",
+    "C. Cloud Storage public access prevention is enabled on the workspace bucket.",
+    "D. The BigQuery dataset is not registered in Analytics Hub."
+  ]}
+  correctAnswer="B"
+  explanation="When BigQuery invokes remote Vertex AI foundation or embedding models via a Cloud Resource Connection, BigQuery authenticates to Vertex AI using the Connection's auto-generated Service Account—not the end user's personal identity. You must grant that connection service account the Vertex AI User role (roles/aiplatform.user)."
+  distractors={{
+    A: "Compute Engine admin permissions are irrelevant to serverless BigQuery -> Vertex AI API invocations.",
+    C: "Public access prevention restricts anonymous internet downloads from GCS buckets and does not block internal Vertex AI remote model connections.",
+    D: "Analytics Hub registration is used for external cross-org dataset sharing, not internal Vertex AI remote ML calls."
+  }}
+/>

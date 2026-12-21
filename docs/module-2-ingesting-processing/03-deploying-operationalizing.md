@@ -107,17 +107,63 @@ flowchart LR
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+---
 
-### Scenario:
-A financial intelligence team is deploying a new batch Apache Beam pipeline in Python that processes confidential transactions. During peak runs, the pipeline requires custom C-extensions for cryptography and specific Python library dependencies. When data engineers deploy the job directly from their individual laptops, dependencies frequently conflict with the default Dataflow worker environment, resulting in failed workers. Furthermore, corporate policy forbids running unversioned code in production.
+## 🎯 Exam Practice Scenario Checkpoints
 
-**What deployment strategy solves these dependency and governance issues?**
+<Quiz
+  id="m2-l3-q1"
+  domain="Domain 2: Ingesting & Processing"
+  question="A financial intelligence team is deploying a new batch Apache Beam pipeline in Python that processes confidential transactions. The pipeline requires custom C-extensions for cryptography and specific Python library dependencies. When data engineers deploy the job directly from their individual laptops, dependencies frequently conflict with the default Dataflow worker environment, resulting in failed workers. Corporate policy forbids running unversioned code in production. What deployment strategy solves these dependency and governance issues?"
+  options={[
+    "A. Install the libraries manually on the default Compute Engine template used by Dataflow.",
+    "B. Package the Beam pipeline, dependencies, and execution environment into a custom Docker image, upload it to Artifact Registry, and launch the pipeline using Dataflow Flex Templates orchestrated by Cloud Composer.",
+    "C. Rewrite the Python pipeline in bash scripts running on a standard Compute Engine VM.",
+    "D. Place the Python .whl files on a public FTP server and pass the URL to Dataflow workers."
+  ]}
+  correctAnswer="B"
+  explanation="Dataflow Flex Templates package the complete execution environment, custom C-libraries, and Python packages into a versioned Docker image stored in Google Cloud Artifact Registry. This guarantees reproducible execution in production and integrates cleanly with CI/CD and Cloud Composer orchestration."
+  distractors={{
+    A: "Dataflow provisions worker VMs dynamically from managed images; manual installation on worker templates is not supported and does not survive autoscaling.",
+    C: "Bash scripts on Compute Engine lack distributed autoscaling, fault tolerance, and pipeline orchestration.",
+    D: "Public FTP servers expose sensitive proprietary code to the public internet and create external failure points."
+  }}
+/>
 
-- **A.** Install the libraries manually on the default Compute Engine template used by Dataflow.
-- **B.** Package the Beam pipeline, dependencies, and execution environment into a custom Docker image, upload it to Artifact Registry, and launch the pipeline using Dataflow Flex Templates orchestrated by Cloud Composer.
-- **C.** Rewrite the Python pipeline in bash scripts running on a standard Compute Engine VM.
-- **D.** Place the Python `.whl` files on a public FTP server and pass the URL to Dataflow workers.
+<Quiz
+  id="m2-l3-q2"
+  domain="Domain 2: Ingesting & Processing"
+  question="A team must orchestrate an end-to-end data platform workflow: extracting data from on-premises via SFTP, transforming data in Cloud Dataproc, running quality checks in Dataform, and refreshing downstream PowerBI / Looker models. The workflow requires complex DAG dependencies, task retry policies, and historical run monitoring. Which service is the recommended choice?"
+  options={[
+    "A. Cloud Composer (Managed Apache Airflow)",
+    "B. Cloud Workflows",
+    "C. Linux Cron on Compute Engine",
+    "D. Cloud Scheduler calling Cloud Functions"
+  ]}
+  correctAnswer="A"
+  explanation="Cloud Composer provides managed Apache Airflow designed specifically for rich multi-service data pipeline DAGs. It natively supports complex task dependencies, cross-service operators (Dataproc, BigQuery, Dataform), failure callbacks, and historical execution logging."
+  distractors={{
+    B: "Cloud Workflows is designed for lightweight, low-latency microservice and HTTP API orchestration, not heavy multi-stage Big Data pipeline workflows.",
+    C: "Cron on a VM lacks centralized monitoring, automated task retries, dependency graphs, and enterprise HA.",
+    D: "Cloud Functions time out at 60 minutes and lack stateful multi-step DAG orchestration."
+  }}
+/>
 
-> **Correct Answer: B**  
-> **Explanation**: **Dataflow Flex Templates** allow developers to package the complete runtime environment, including custom dependencies, C-libraries, and Python packages, into a standardized Docker container image stored securely in **Google Cloud Artifact Registry**. This guarantees consistent, reproducible execution in production and integrates cleanly with CI/CD and Cloud Composer orchestration.
+<Quiz
+  id="m2-l3-q3"
+  domain="Domain 2: Ingesting & Processing"
+  question="How should a data engineer write local, automated unit tests for an Apache Beam pipeline transform before deploying code to Cloud Dataflow in production?"
+  options={[
+    "A. Use Beam's 'TestPipeline' and 'assert_that' with a static PCollection of test elements to verify transform logic locally.",
+    "B. Deploy the pipeline to production Dataflow workers and inspect live logs.",
+    "C. Write a script that inserts rows directly into a production BigQuery table.",
+    "D. Unit testing is not supported in Apache Beam."
+  ]}
+  correctAnswer="A"
+  explanation="Apache Beam provides the `TestPipeline` testing utility along with `assert_that` and matcher helpers. This allows developers to execute transforms locally on in-memory collections and assert expected outputs in CI/CD before any cloud resources are provisioned."
+  distractors={{
+    B: "Testing directly against production workers incurs cloud charges and risks exposing pipeline bugs to live data.",
+    C: "Writing test rows into production tables pollutes production datasets.",
+    D: "Beam provides robust native unit testing primitives via `TestPipeline`."
+  }}
+/>

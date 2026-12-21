@@ -68,11 +68,23 @@ const sidebars = {
     },
     {
       type: 'category',
+      label: '🏢 Enterprise Architecture Case Studies',
+      collapsed: false,
+      items: [
+        'case-studies/iot-telemetry-fleet',
+        'case-studies/banking-fraud-sovereignty',
+        'case-studies/multicloud-retail-lakehouse',
+        'case-studies/genai-rag-knowledge-base',
+      ],
+    },
+    {
+      type: 'category',
       label: 'Exam Prep & Master Toolkit',
       collapsed: false,
       items: [
         'exam-prep/master-cheat-sheet',
-        'exam-prep/practice-exam-questions',
+        'exam-prep/mock-exam-1',
+        'exam-prep/mock-exam-2',
       ],
     },
   ],

@@ -149,17 +149,61 @@ FROM
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-### Escenario:
-Una gran red de salud tiene 2,000,000 de documentos PDF de investigación médica almacenados en Google Cloud Storage. Los investigadores clínicos quieren formular preguntas en lenguaje natural en un portal web interno y recibir respuestas que citen los pasajes exactos de los artículos de investigación. El equipo de ingeniería de datos debe diseñar un pipeline serverless y escalable para indexar los documentos y recuperar los párrafos más relevantes semánticamente para el prompt del LLM.
+<Quiz
+  id="m4-l2-q1"
+  domain="Dominio 4: Analizar y Modelar Datos"
+  question="Una gran red de salud tiene 2,000,000 de documentos PDF de investigación médica almacenados en Google Cloud Storage. Los investigadores clínicos desean hacer preguntas en lenguaje natural en un portal interno y recibir respuestas citando los pasajes exactos. El equipo debe diseñar un pipeline serverless y escalable para indexar y recuperar los párrafos más relevantes semánticamente para el prompt de un LLM. ¿Qué arquitectura ofrece la implementación más eficiente?"
+  options={[
+    "A. Escribir un script en Python en Compute Engine para descargar todos los PDFs, extraer el texto y guardarlo sin procesar en Cloud Memorystore for Redis.",
+    "B. Crear una BigLake Object Table sobre los PDFs en GCS, extraer fragmentos de texto, generar embeddings usando BigQuery ML.GENERATE_EMBEDDING conectado a Vertex AI, construir un Vector Index con distancia Cosine y recuperar pasajes mediante VECTOR_SEARCH().",
+    "C. Entrenar una red neuronal personalizada en Dataproc para clasificar cada PDF en 10 categorías estáticas.",
+    "D. Cargar los blobs binarios de los PDFs en Cloud Spanner y realizar búsquedas de texto completo con regex."
+  ]}
+  correctAnswer="B"
+  explanation="Las BigLake Object Tables permiten a BigQuery leer y referenciar documentos no estructurados en GCS. Generar embeddings vectoriales con ML.GENERATE_EMBEDDING y consultar con VECTOR_SEARCH() nativo respaldado por un Vector Index IVF proporciona una capa de recuperación semántica totalmente serverless a escala de petabytes para sistemas RAG."
+  distractors={{
+    A: "Descargar 2M de PDFs a una VM y guardar texto plano en Redis carece de similitud vectorial semántica y genera cuellos de botella de RAM.",
+    C: "Una clasificación estática de 10 categorías no puede recuperar párrafos específicos relevantes para preguntas abiertas en lenguaje natural.",
+    D: "Las búsquedas regex sobre blobs binarios de PDF en Spanner son extremadamente costosas y no capturan significado semántico."
+  }}
+/>
 
-**¿Qué arquitectura proporciona la implementación de Google Cloud más eficiente y escalable?**
+<Quiz
+  id="m4-l2-q2"
+  domain="Dominio 4: Analizar y Modelar Datos"
+  question="Los analistas SQL de una empresa de telecomunicaciones desean predecir la pérdida de clientes (churn) utilizando 50 millones de filas históricas que ya residen en BigQuery. Quieren entrenar un modelo de árboles de decisión con gradient boosting rápidamente sin exportar datos a GCS, aprovisionar VMs de PyTorch ni escribir Python. ¿Qué sintaxis de BigQuery ML deben ejecutar?"
+  options={[
+    "A. CREATE MODEL `proj.ds.churn_model` OPTIONS(model_type='BOOSTED_TREE_CLASSIFIER', input_label_cols=['churned']) AS SELECT ...",
+    "B. CREATE MODEL `proj.ds.churn_model` OPTIONS(model_type='KMEANS', input_label_cols=['churned']) AS SELECT ...",
+    "C. Exportar la tabla a CSV y usar Cloud Vision AutoML.",
+    "D. Usar ML.GENERATE_TEXT directamente sobre métricas tabulares numéricas sin entrenar un modelo supervisado."
+  ]}
+  correctAnswer="A"
+  explanation="BigQuery ML (BQML) permite a los analistas SQL construir, evaluar y hacer inferencia con modelos ML directamente dentro de BigQuery sin mover datos. Dado que predecir churn es clasificación supervisada binaria sobre datos tabulares y se solicita gradient boosted tree, model_type='BOOSTED_TREE_CLASSIFIER' con input_label_cols=['churned'] es la opción exacta."
+  distractors={{
+    B: "KMEANS es un algoritmo de clustering no supervisado y no acepta input_label_cols para clasificación supervisada.",
+    C: "Cloud Vision es para reconocimiento de imágenes, y exportar datos fuera de BigQuery viola la restricción de trabajar solo en SQL sin exportación.",
+    D: "ML.GENERATE_TEXT invoca LLMs fundacionales remotos para generación de texto no estructurado en lugar de entrenar clasificadores tabulares."
+  }}
+/>
 
-- **A.** Escribir un script de Python en Compute Engine para descargar todos los PDFs, extraer el texto y escribir el texto sin procesar en Cloud Memorystore for Redis.
-- **B.** Crear una BigLake Object Table sobre los PDFs de Cloud Storage, analizar los fragmentos de texto, generar embeddings usando `ML.GENERATE_EMBEDDING` de BigQuery conectado a Vertex AI, construir un BigQuery Vector Index con distancia Cosine y recuperar los pasajes coincidentes usando `VECTOR_SEARCH()`.
-- **C.** Entrenar una red neuronal personalizada de TensorFlow en Dataproc para clasificar cada PDF en 10 categorías estáticas.
-- **D.** Cargar los blobs binarios de los PDFs en Cloud Spanner y realizar búsquedas de texto completo con regex.
-
-> **Respuesta Correcta: B**  
-> **Explicación**: Las BigLake Object Tables permiten que BigQuery lea y procese documentos no estructurados que residen en Cloud Storage. Generar embeddings vectoriales con `ML.GENERATE_EMBEDDING` y usar `VECTOR_SEARCH()` nativo de BigQuery con un vector index IVF proporciona un mecanismo de recuperación semántica totalmente serverless y altamente optimizado que impulsa sistemas RAG de producción a escala de petabytes. Redis (Opción A) y las regex de Spanner (Opción D) no proporcionan embeddings vectoriales semánticos.
+<Quiz
+  id="m4-l2-q3"
+  domain="Dominio 4: Analizar y Modelar Datos"
+  question="Una empresa usa ML.GENERATE_TEXT en BigQuery mediante una Cloud Resource Connection hacia Vertex AI Gemini Pro para resumir transcripciones de soporte almacenadas en BigQuery. Al procesar un lote de 100,000 filas, la consulta falla con Permission Denied cuando BigQuery llama al endpoint de Vertex AI. ¿Cuál es la configuración IAM faltante más probable?"
+  options={[
+    "A. Al usuario que ejecuta la consulta le falta roles/compute.admin.",
+    "B. A la Service Account de la Cloud Resource Connection no se le otorgó el rol roles/aiplatform.user en el proyecto.",
+    "C. Está habilitada la prevención de acceso público de Cloud Storage en el bucket.",
+    "D. El dataset de BigQuery no está registrado en Analytics Hub."
+  ]}
+  correctAnswer="B"
+  explanation="Cuando BigQuery invoca modelos fundacionales o de embeddings remotos de Vertex AI mediante una Cloud Resource Connection, BigQuery se autentica ante Vertex AI usando la Service Account autogenerada de la conexión, no la identidad personal del usuario final. Debes otorgarle a esa Service Account el rol Vertex AI User (roles/aiplatform.user)."
+  distractors={{
+    A: "Los permisos de administrador de Compute Engine son irrelevantes para invocaciones serverless de BigQuery a Vertex AI.",
+    C: "La prevención de acceso público restringe descargas anónimas desde internet en GCS y no bloquea conexiones internas hacia modelos remotos de Vertex AI.",
+    D: "Analytics Hub se usa para compartir datasets entre organizaciones, no para llamadas remotas internas de ML."
+  }}
+/>

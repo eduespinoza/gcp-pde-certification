@@ -72,17 +72,61 @@ graph TD
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-### Escenario:
-Una empresa de analítica de marketing ejecuta un trabajo de Apache Spark todas las noches a las 02:00 UTC que transforma datos de clickstream de clientes. El trabajo tarda 45 minutos en ejecutarse en un cluster de 20 nodos. Durante las 23 horas restantes del día, no se ejecuta ningún trabajo de Spark. La empresa quiere minimizar los costos de cómputo y evitar la proliferación de infraestructura, asegurando al mismo tiempo que no ocurran fallas en el trabajo debido a la interrupción (preemption) de máquinas.
+<Quiz
+  id="m5-l1-q1"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Una empresa de analítica ejecuta un trabajo Apache Spark cada noche a las 02:00 UTC que tarda 45 minutos en un cluster de 20 nodos. Durante las 23 horas restantes del día no corre ningún trabajo Spark. La empresa quiere minimizar costos de cómputo y evitar infraestructura ociosa asegurando que no fallen trabajos por interrupción (preemption). ¿Qué arquitectura debe implementar?"
+  options={[
+    "A. Mantener un cluster de 20 nodos estándar en ejecución 24/7 con un cron job en el nodo master.",
+    "B. Usar Cloud Composer para crear un cluster efímero de Dataproc con 2 primary workers estándar y 18 secondary workers con Spot VMs, ejecutar Spark leyendo/escribiendo en Cloud Storage y eliminar el cluster automáticamente al finalizar.",
+    "C. Aprovisionar un cluster de 20 nodos compuesto completamente por Spot VMs, incluido el nodo master.",
+    "D. Ejecutar el trabajo de Spark en una única instancia de Compute Engine con 128 vCPUs."
+  ]}
+  correctAnswer="B"
+  explanation="Los clusters efímeros eliminan 23 horas de facturación ociosa diaria. Combinar primary workers estándar (protegiendo metadatos HDFS/YARN) con secondary workers Spot VM reduce costos hasta un 70% sin provocar fallos del trabajo ante interrupciones, y desacoplar el almacenamiento en GCS preserva los datos independientemente del ciclo de vida del cluster."
+  distractors={{
+    A: "Mantener 20 nodos encendidos 24/7 desperdicia el 96% del presupuesto diario en capacidad inactiva.",
+    C: "Los nodos master y primary workers nunca deben ser Spot VMs, porque si el nodo master es interrumpido aborta inmediatamente todo el trabajo Spark.",
+    D: "Ejecutar Spark distribuido en una única VM independiente crea un punto único de fallo y carece de orquestación Dataproc o autoscaling."
+  }}
+/>
 
-**¿Qué arquitectura debería implementar el ingeniero de datos?**
+<Quiz
+  id="m5-l1-q2"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Un equipo de plataforma ejecuta jobs ETL batch diarios que escriben tablas temporales intermedias en el dataset de BigQuery `analytics_scratch`. Tras dos años, el dataset ha crecido a 400 TB de tablas olvidadas que nadie consulta, elevando la factura de almacenamiento. Necesitas un mecanismo automático sin código para que las futuras tablas temporales se eliminen 7 días después de su creación. ¿Qué debes configurar?"
+  options={[
+    "A. Establecer la expiración predeterminada de tablas (`--default_table_expiration`) en el dataset `analytics_scratch` a 7 días (604,800 segundos).",
+    "B. Habilitar BigQuery Time Travel por 2 días en el dataset.",
+    "C. Crear un Cloud Scheduler que dispare una VM de Compute Engine ejecutando `bq ls` y `bq rm`.",
+    "D. Transicionar el dataset de BigQuery a la clase Cloud Storage Archive."
+  ]}
+  correctAnswer="A"
+  explanation="Configurar default table expiration a nivel de dataset en BigQuery asigna automáticamente un TTL a cada tabla nueva creada allí (salvo que se sobreescriba), purgando tablas temporales tras 7 días sin scripts ni mantenimiento."
+  distractors={{
+    B: "Time Travel controla cuánto tiempo permanecen recuperables estados eliminados o modificados tras borrar o mutar una tabla—no borra tablas activas.",
+    C: "Construir scripts cron personalizados en VMs introduce infraestructura innecesaria cuando BigQuery ya incluye expiración nativa de datasets y particiones.",
+    D: "BigQuery gestiona sus propias capas de almacenamiento (descuento automático Long-Term tras 90 días sin editar) y no mueve tablas a GCS Archive."
+  }}
+/>
 
-- **A.** Mantener un cluster de 20 nodos con VMs estándar en ejecución continua 24/7 con un cron job en el nodo master.
-- **B.** Usar Cloud Composer para crear un cluster efímero de Dataproc compuesto por 2 nodos primary worker estándar y 18 secondary workers con Spot VMs, ejecutar el trabajo de Spark leyendo y escribiendo desde Cloud Storage, y eliminar automáticamente el cluster al finalizar el trabajo.
-- **C.** Aprovisionar un cluster de 20 nodos compuesto completamente por Spot VMs, incluido el nodo master.
-- **D.** Ejecutar el trabajo de Spark en una única instancia de Compute Engine con 128 vCPUs.
-
-> **Respuesta Correcta: B**  
-> **Explicación**: Los clusters efímeros eliminan 23 horas de costos de cómputo inactivo cada día. Combinar 2 primary workers estándar (que protegen los metadatos de HDFS) con 18 secondary workers de Spot VM reduce el costo de cómputo hasta en un 70%, a la vez que garantiza la resiliencia del trabajo, ya que la interrupción de los secondary workers no causa pérdida de datos ni fallas del cluster. Desacoplar el almacenamiento a GCS (`gs://`) asegura que los datos persistan independientemente del ciclo de vida del cluster. Los nodos master nunca deben ser Spot VMs (Opción C).
+<Quiz
+  id="m5-l1-q3"
+  domain="Dominio 5: Operaciones y Confiabilidad"
+  question="Una organización ejecuta scripts PySpark ad-hoc una vez al día mediante Cloud Composer. Dimensionar clusters Dataproc, gestionar acciones de inicialización y administrar permisos de VMs worker se ha vuelto una carga operativa. Desean facturación estrictamente por segundo de ejecución Spark sin tareas de creación o eliminación de clusters VM. ¿Qué servicio deben adoptar?"
+  options={[
+    "A. Dataproc Serverless (cargas Spark batch vía `DataprocCreateBatchOperator`).",
+    "B. Cluster Dataproc siempre encendido con Enhanced Flexibility Mode (EFM) deshabilitado.",
+    "C. Cloud Run con 16 GiB RAM ejecutando Spark en modo local.",
+    "D. Apache Hadoop en GKE Autopilot administrado manualmente con Helm charts."
+  ]}
+  correctAnswer="A"
+  explanation="Dataproc Serverless ejecuta cargas batch de Spark sin aprovisionar, configurar ni destruir clusters GCE persistentes. Google gestiona automáticamente el autoescalado de executors y factura estrictamente por segundo de vCPU, memoria y almacenamiento shuffle utilizado."
+  distractors={{
+    B: "Los clusters Dataproc siempre encendidos aún requieren dimensionamiento y cobran costos de VM inactivas cuando no hay jobs.",
+    C: "Cloud Run está diseñado para microservicios HTTP/eventos sin estado con límites estrictos de tiempo y no puede orquestar executors Spark multi-nodo.",
+    D: "Autoadministrar Hadoop/Spark sobre Kubernetes con Helm aumenta la carga operativa en lugar de eliminar la gestión de infraestructura."
+  }}
+/>

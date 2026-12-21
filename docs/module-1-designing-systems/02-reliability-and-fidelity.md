@@ -185,20 +185,63 @@ class ParseAndValidate(beam.DoFn):
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+---
 
-### Scenario:
-A global e-commerce enterprise is deploying an inventory tracking database. During peak sales events, thousands of concurrent checkouts execute across North America, Europe, and Asia. The inventory system requires:
-1. Strict ACID transactions to prevent double-selling inventory across continents.
-2. An availability SLA of 99.999% with virtually zero RTO and zero RPO during a regional datacenter disaster.
-3. Standard ANSI SQL compatibility for application engineers.
+## 🎯 Exam Practice Scenario Checkpoints
 
-**Which database service should the data engineer select?**
+<Quiz
+  id="m1-l2-q1"
+  domain="Domain 1: Reliability & Fidelity"
+  question="A global e-commerce enterprise is deploying an inventory tracking database. During peak sales events, thousands of concurrent checkouts execute across North America, Europe, and Asia. The inventory system requires: (1) Strict ACID transactions to prevent double-selling inventory across continents; (2) An availability SLA of 99.999% with virtually zero RTO and zero RPO during a regional datacenter disaster; (3) Standard ANSI SQL compatibility for application engineers. Which database service should the data engineer select?"
+  options={[
+    "A. Cloud SQL for PostgreSQL configured with cross-region read replicas.",
+    "B. Cloud Bigtable with multi-cluster routing enabled across three regions.",
+    "C. Cloud Spanner with a multi-region instance configuration.",
+    "D. Cloud Firestore in Datastore mode."
+  ]}
+  correctAnswer="C"
+  explanation="Cloud Spanner is the only globally distributed, horizontally scalable database that provides external consistency (strict ACID) and 99.999% availability SLA with zero RPO and zero RTO in multi-region configurations, driven by TrueTime and Paxos consensus."
+  distractors={{
+    A: "Cloud SQL read replicas are asynchronous and do not support cross-region synchronous ACID writes. Regional failover takes 60–120 seconds.",
+    B: "Cloud Bigtable is a NoSQL store offering eventual consistency across clusters, not multi-row/table relational ACID transactions.",
+    D: "Cloud Firestore does not support multi-region ANSI SQL or 99.999% global transactional consistency."
+  }}
+/>
 
-- **A.** Cloud SQL for PostgreSQL configured with cross-region read replicas.
-- **B.** Cloud Bigtable with multi-cluster routing enabled across three regions.
-- **C.** Cloud Spanner with a multi-region instance configuration.
-- **D.** Cloud Firestore in Datastore mode.
+<Quiz
+  id="m1-l2-q2"
+  domain="Domain 1: Reliability & Fidelity"
+  question="An Apache Beam streaming pipeline on Cloud Dataflow processes telemetry from IoT sensors. Malformed JSON payloads occasionally trigger unhandled exceptions in the parsing DoFn, causing worker tasks to fail repeatedly and increasing pipeline latency. How should the pipeline be refactored to ensure high fidelity without interrupting streaming throughput?"
+  options={[
+    "A. Use Beam TaggedOutput to route parsing exceptions and malformed raw strings into a Dead Letter Queue (DLQ) PCollection that writes to Cloud Storage, while valid records flow to the main pipeline.",
+    "B. Catch the exception and silently discard the malformed record with 'return None'.",
+    "C. Scale worker VM machine types from n2-standard-2 to n2-standard-16.",
+    "D. Switch the pipeline from streaming to batch mode with an hourly Cloud Composer trigger."
+  ]}
+  correctAnswer="A"
+  explanation="The Dead Letter Queue (DLQ) pattern isolates corrupted payloads using Beam's multi-output TaggedOutput mechanism. Valid records continue flowing uninterrupted, while corrupted payloads are safely stored in GCS for inspection, meeting both fidelity and auditability mandates."
+  distractors={{
+    B: "Silently dropping records causes undetectable data loss and violates data fidelity and audit compliance.",
+    C: "Worker machine sizing has no effect on JSON syntax exceptions in application code.",
+    D: "Batch processing introduces 1-hour latency, breaking real-time SLAs without resolving malformed records."
+  }}
+/>
 
-> **Correct Answer: C**  
-> **Explanation**: Cloud Spanner is the only globally distributed, horizontally scalable database that provides external consistency (strict ACID) and 99.999% availability SLA with zero RPO and zero RTO in multi-region configurations, driven by TrueTime and Paxos consensus. Cloud SQL (Option A) read replicas are asynchronous and do not support cross-region synchronous ACID writes. Cloud Bigtable (Option B) is a NoSQL store offering eventual consistency across clusters, not multi-row/table ACID transactions.
+<Quiz
+  id="m1-l2-q3"
+  domain="Domain 1: Reliability & Fidelity"
+  question="A financial settlement pipeline runs every morning in Cloud Composer. A transient network timeout during the final BigQuery load task causes the Composer task to retry. Downstream finance dashboards show doubled revenue numbers. How should the load step be configured to guarantee idempotency upon retries?"
+  options={[
+    "A. Configure the load job write disposition to WRITE_TRUNCATE scoped to the specific date partition, or execute an idempotent SQL MERGE statement.",
+    "B. Set BigQuery write disposition to WRITE_APPEND.",
+    "C. Set task retries to 0 in the Airflow DAG.",
+    "D. Run queries on Cloud SQL instead of BigQuery."
+  ]}
+  correctAnswer="A"
+  explanation="An idempotent task produces the identical end state regardless of whether it executes once or multiple times. Using WRITE_TRUNCATE on daily partitions or executing a SQL MERGE on unique transaction IDs safely replaces the partition contents during retries, eliminating duplicate rows."
+  distractors={{
+    B: "WRITE_APPEND continuously appends rows on every execution, directly creating duplicate records.",
+    C: "Setting retries to 0 disables automatic fault tolerance, requiring manual engineer intervention for transient glitches.",
+    D: "Cloud SQL is an OLTP database that cannot scale to petabyte settlement analytics."
+  }}
+/>

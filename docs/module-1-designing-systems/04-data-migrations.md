@@ -88,17 +88,63 @@ flowchart LR
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+---
 
-### Scenario:
-A retail enterprise needs to migrate 120 TB of historical transaction log files stored on an on-premises NetApp NAS array into Google Cloud Storage within two weeks. The company has a 50 Mbps dedicated internet connection that is currently utilized at 80% capacity by daily business operations. Purchasing additional bandwidth would take three months to provision.
+## 🎯 Exam Practice Scenario Checkpoints
 
-**Which strategy completes the migration on schedule with minimal cost and network disruption?**
+<Quiz
+  id="m1-l4-q1"
+  domain="Domain 1: Designing Data Processing Systems"
+  question="A retail enterprise needs to migrate 120 TB of historical transaction log files stored on an on-premises NetApp NAS array into Google Cloud Storage within two weeks. The company has a 50 Mbps dedicated internet connection currently utilized at 80% capacity by daily operations. Purchasing additional bandwidth takes three months. Which strategy completes the migration on schedule with minimal cost and network disruption?"
+  options={[
+    "A. Run the 'gcloud storage cp -m' command across multiple local servers during overnight hours.",
+    "B. Order a Google Cloud Transfer Appliance, copy the data locally over the 10 GbE local network, ship the device to Google, and have it hydrated directly into the target Cloud Storage bucket.",
+    "C. Provision Cloud HA VPN and configure Storage Transfer Service with on-premises agents.",
+    "D. Compress the files with gzip and stream them via Cloud Pub/Sub into Cloud Storage."
+  ]}
+  correctAnswer="B"
+  explanation="At 50 Mbps with 80% existing utilization, available bandwidth is 10 Mbps. Transferring 120 TB over a 10 Mbps line mathematically takes over 3 years (`(120 * 10^12 * 8) / 10^7 seconds ≈ 1,111 days`). A physical Transfer Appliance allows rapid local ingestion over 10 GbE networks and physical shipping to Google."
+  distractors={{
+    A: "Over a 10 Mbps line, overnight copying would take years, severely missing the 2-week deadline.",
+    C: "Cloud HA VPN does not increase physical internet line capacity; the 10 Mbps limit remains.",
+    D: "Pub/Sub is designed for lightweight streaming messages, not petabyte bulk file transfers."
+  }}
+/>
 
-- **A.** Run the `gsutil -m cp` command across multiple local servers during overnight hours.
-- **B.** Order a Google Cloud Transfer Appliance, copy the data locally over the 10 GbE local network, ship the device to Google, and have it hydrated directly into the target Cloud Storage bucket.
-- **C.** Provision Cloud HA VPN and configure Storage Transfer Service with on-premises agents.
-- **D.** Compress the files with gzip and stream them via Cloud Pub/Sub into Cloud Storage.
+<Quiz
+  id="m1-l4-q2"
+  domain="Domain 1: Designing Data Processing Systems"
+  question="A financial services enterprise must replicate transaction events from an on-premises Oracle database into BigQuery in near real-time (< 30 seconds latency). Upstream transactional performance must not degrade, and table locks must be avoided. Which service satisfies these criteria?"
+  options={[
+    "A. Datastream",
+    "B. BigQuery Data Transfer Service (DTS)",
+    "C. Storage Transfer Service",
+    "D. Daily batch export with pg_dump"
+  ]}
+  correctAnswer="A"
+  explanation="Datastream provides serverless, log-based Change Data Capture (CDC). By reading Oracle redo logs directly at the database storage engine layer, it captures inserts, updates, and deletes with sub-minute latency without table locks or query polling overhead."
+  distractors={{
+    B: "BigQuery DTS is built for scheduled batch extractions from SaaS and legacy data warehouses, not continuous sub-minute transactional CDC.",
+    C: "Storage Transfer Service migrates file objects between cloud storage buckets, not relational database transactions.",
+    D: "Batch dumps introduce hours of latency and lock tables during execution."
+  }}
+/>
 
-> **Correct Answer: B**  
-> **Explanation**: At 50 Mbps with 80% existing utilization, available bandwidth is 10 Mbps. Transferring 120 TB over a 10 Mbps line would mathematically take over 3 years (`(120 * 10^12 * 8) / 10^7 seconds ≈ 1,111 days`). The only feasible solution to meet the two-week deadline without saturating the corporate internet connection is a physical **Transfer Appliance**, which allows local high-speed ingest and rapid physical shipment.
+<Quiz
+  id="m1-l4-q3"
+  domain="Domain 1: Designing Data Processing Systems"
+  question="A company needs to migrate an existing 5 TB production MySQL database running on an AWS EC2 instance into Cloud SQL for MySQL with minimal downtime (< 5 minutes). Which migration tool should be selected?"
+  options={[
+    "A. Database Migration Service (DMS)",
+    "B. Transfer Appliance",
+    "C. Cloud Storage Transfer Service",
+    "D. BigQuery Data Transfer Service"
+  ]}
+  correctAnswer="A"
+  explanation="Database Migration Service (DMS) enables simple, minimal-downtime database migrations to Cloud SQL. It replicates the initial data and continuously syncs incoming transaction binlogs until the team initiates the final cutover."
+  distractors={{
+    B: "Transfer Appliance is for physical file transfers, not continuous live database replication.",
+    C: "Storage Transfer Service moves files and object storage, not live MySQL databases.",
+    D: "BigQuery DTS loads data into BigQuery tables, not operational Cloud SQL instances."
+  }}
+/>

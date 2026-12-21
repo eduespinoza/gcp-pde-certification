@@ -112,18 +112,61 @@ flowchart TD
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-### Escenario:
-Un dashboard ejecutivo de comercio minorista en Looker Studio se conecta directamente a una tabla BigQuery no particionada de 20 TB que contiene tres años de eventos de pedidos. Durante las sesiones informativas matutinas de la dirección, más de 50 gerentes abren el dashboard simultáneamente. Las consultas del dashboard tardan más de 45 segundos en cargar, alcanzan repetidamente los límites de cuota de slots del proyecto y generan costos masivos de consultas bajo demanda. Los datos de pedidos subyacentes se actualizan una vez por hora.
+<Quiz
+  id="m4-l1-q1"
+  domain="Dominio 4: Analizar y Modelar Datos"
+  question="Un dashboard ejecutivo de comercio minorista en Looker Studio se conecta directamente a una tabla BigQuery no particionada de 20 TB con tres años de pedidos. Durante las sesiones matutinas de dirección, más de 50 gerentes abren el dashboard simultáneamente, causando tiempos de carga de 45 segundos, contención de slots y altos costos On-Demand. Los pedidos se actualizan cada hora. ¿Qué solución arquitectónica resuelve la latencia, contención y costo con mínima gestión continua?"
+  options={[
+    "A. Fragmentar la tabla de pedidos en 1,000 tablas separadas por ID de tienda.",
+    "B. Particionar la tabla base por fecha, aplicar clustering por tienda y categoría de producto, y asignar capacidad de BigQuery BI Engine para el proyecto de analítica.",
+    "C. Escribir un script en Python para exportar la tabla a archivos CSV en discos de Compute Engine cada mañana.",
+    "D. Migrar toda la tabla de 20 TB a Cloud Memorystore for Redis."
+  ]}
+  correctAnswer="B"
+  explanation="Particionar por fecha y aplicar clustering por tienda y producto reduce drásticamente los bytes escaneados por consulta. Asignar BigQuery BI Engine reserva caché en memoria RAM que acelera las consultas repetitivas del dashboard a latencia inferior al segundo mientras reduce la contención de slots en BigQuery."
+  distractors={{
+    A: "Fragmentar tablas por ID de tienda es un anti-patrón heredado que degrada la planificación de metadatos y no iguala al particionamiento nativo + BI Engine.",
+    C: "Las exportaciones diarias a CSV en Compute Engine son frágiles, quedan obsoletas y carecen de concurrencia SQL de BigQuery.",
+    D: "Cloud Memorystore for Redis no puede ejecutar agregaciones SQL analíticas multicolumna sobre 20 TB de datos de eventos de forma rentable."
+  }}
+/>
 
-**¿Qué combinación de acciones resuelve los problemas de latencia, contención de slots y costo con el mínimo de gestión continua? (Elige dos)**
+<Quiz
+  id="m4-l1-q2"
+  domain="Dominio 4: Analizar y Modelar Datos"
+  question="Un equipo de analítica construye un dashboard de BI que ejecuta agregaciones complejas uniendo 5 mil millones de filas de eventos en una ventana de 30 días. La tabla origen recibe inserciones streaming continuas cada minuto. Deseas que los usuarios vean métricas estrictamente actualizadas consultando solo resultados pre-agregados sin mantener pipelines ETL ni reescribir el SQL de Looker dirigido a la tabla base. ¿Qué debes crear?"
+  options={[
+    "A. Una Standard View de BigQuery que no almacena caché.",
+    "B. Una Materialized View de BigQuery con enable_refresh = true y reescritura automática de consultas (smart tuning).",
+    "C. Un DAG nocturno de Cloud Composer ejecutando CREATE OR REPLACE TABLE.",
+    "D. Una exportación a Parquet en Cloud Storage actualizada semanalmente."
+  ]}
+  correctAnswer="B"
+  explanation="Las Materialized Views de BigQuery precomputan agregaciones de forma incremental en segundo plano (combinando resultados en caché con deltas recientes automáticamente) y soportan smart tuning / reescritura automática, logrando velocidad sub-segundo y frescura garantizada sin cambiar el SQL del dashboard."
+  distractors={{
+    A: "Las Standard Views no almacenan resultados precomputados y re-ejecutan toda la agregación de 5 mil millones de filas en cada carga.",
+    C: "Las tablas batch nocturnas quedan desactualizadas entre ejecuciones y requieren reescribir consultas si no hay smart rewrite.",
+    D: "Exportaciones semanales a GCS Parquet incumplen el requisito de métricas streaming actualizadas."
+  }}
+/>
 
-- **A.** Fragmentar la tabla de pedidos en 1,000 tablas separadas por ID de tienda.
-- **B.** Particionar la tabla base por fecha y aplicar clustering por tienda y categoría de producto.
-- **C.** Habilitar y asignar capacidad de **BigQuery BI Engine** para el proyecto de analítica.
-- **D.** Escribir un script de Python para exportar la tabla a archivos CSV en discos de Compute Engine cada mañana.
-- **E.** Migrar toda la tabla a Cloud Memorystore for Redis.
-
-> **Respuestas Correctas: B y C**  
-> **Explicación**: El particionamiento por fecha y el clustering por las dimensiones del dashboard que se filtran con frecuencia (tienda y producto) reducen drásticamente el volumen de datos escaneados por BigQuery. Asignar memoria de **BigQuery BI Engine** almacena en caché los campos del dashboard consultados con frecuencia en RAM ultrarrápida, ofreciendo tiempos de respuesta inferiores a un segundo para docenas de usuarios concurrentes de Looker Studio mientras reduce drásticamente el consumo de slots. La fragmentación de tablas (Opción A) y la exportación a CSV (Opción D) son anti-patrones, mientras que Redis (Opción E) no puede realizar agregaciones SQL complejas de múltiples columnas sobre 20 TB de datos tabulares.
+<Quiz
+  id="m4-l1-q3"
+  domain="Dominio 4: Analizar y Modelar Datos"
+  question="Analistas junior en un proyecto self-service de BigQuery olvidan con frecuencia incluir filtros de partición en tablas de múltiples petabytes, generando facturas On-Demand descontroladas. Deseas una barrera de seguridad inmediata en el cliente o llamada API que aborte automáticamente cualquier consulta estimada en escanear más de 50 GB antes de generar cargos. ¿Qué control de BigQuery debes aplicar?"
+  options={[
+    "A. Configurar maximum_bytes_billed (Máximo de Bytes Facturados) en 50 GB en los jobs del cliente o configuración de consulta.",
+    "B. Habilitar require_partition_filter = false en todas las tablas.",
+    "C. Cambiar a todos los analistas a Standard Views con SELECT *.",
+    "D. Configurar limitación de tasa de Cloud Armor en la VPC de Looker Studio."
+  ]}
+  correctAnswer="A"
+  explanation="Configurar maximum_bytes_billed (p. ej., --maximum_bytes_billed en CLI o configuración del job) hace que BigQuery estime los bytes antes de ejecutar y falle la consulta inmediatamente sin costo si la estimación supera el límite. Además, require_partition_filter = true en tablas exige predicados de partición."
+  distractors={{
+    B: "Establecer require_partition_filter = false desactiva la exigencia de filtros de partición, empeorando los escaneos completos accidentales.",
+    C: "Las Standard Views ejecutan el SELECT subyacente y siguen facturando todos los bytes escaneados.",
+    D: "Cloud Armor inspecciona tráfico HTTP en balanceadores de carga y desconoce las estimaciones de bytes en BigQuery."
+  }}
+/>

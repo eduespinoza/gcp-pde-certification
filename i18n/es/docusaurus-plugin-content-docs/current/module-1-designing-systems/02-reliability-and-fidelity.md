@@ -185,20 +185,63 @@ class ParseAndValidate(beam.DoFn):
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+---
 
-### Escenario:
-Una empresa global de comercio electrónico está desplegando una base de datos de seguimiento de inventario. Durante eventos de ventas pico, miles de compras concurrentes se ejecutan a través de América del Norte, Europa y Asia. El sistema de inventario requiere:
-1. Transacciones ACID estrictas para prevenir la doble venta de inventario entre continentes.
-2. Un SLA de disponibilidad de 99.999% con virtualmente cero RTO y cero RPO durante un desastre en un centro de datos regional.
-3. Compatibilidad con SQL ANSI estándar para los ingenieros de aplicaciones.
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-**¿Qué servicio de base de datos debe seleccionar el ingeniero de datos?**
+<Quiz
+  id="m1-l2-q1-es"
+  domain="Dominio 1: Fiabilidad y Fidelidad"
+  question="Una empresa global de comercio electrónico despliega una base de datos de inventario. Durante ventas flash, miles de compras simultáneas ocurren en Norteamérica, Europa y Asia. Requisitos: (1) Transacciones ACID estrictas para evitar ventas duplicadas entre continentes; (2) SLA de disponibilidad del 99.999% con RTO=0 y RPO=0 ante caídas regionales; (3) Compatibilidad con ANSI SQL estándar. ¿Qué base de datos debe seleccionar el ingeniero de datos?"
+  options={[
+    "A. Cloud SQL for PostgreSQL configurado con réplicas de lectura entre regiones.",
+    "B. Cloud Bigtable con enrutamiento multi-cluster habilitado en tres regiones.",
+    "C. Cloud Spanner con configuración de instancia multirregional.",
+    "D. Cloud Firestore en modo Datastore."
+  ]}
+  correctAnswer="C"
+  explanation="Cloud Spanner es la única base de datos distribuida globalmente que ofrece consistencia externa (ACID estricto) y un SLA de disponibilidad del 99.999% con RPO=0 y RTO=0 en configuraciones multirregionales, gracias a TrueTime y Paxos."
+  distractors={{
+    A: "Las réplicas de lectura de Cloud SQL son asíncronas y no admiten escrituras transaccionales síncronas entre regiones. La conmutación tarda de 60 a 120 segundos.",
+    B: "Cloud Bigtable es NoSQL con consistencia eventual entre clusters; no ofrece transacciones ACID relacionales multirregistro.",
+    D: "Firestore no admite ANSI SQL relacional multirregional ni consistencia global del 99.999%."
+  }}
+/>
 
-- **A.** Cloud SQL for PostgreSQL configurado con réplicas de lectura entre regiones.
-- **B.** Cloud Bigtable con enrutamiento multi-cluster habilitado en tres regiones.
-- **C.** Cloud Spanner con una configuración de instancia multi-región.
-- **D.** Cloud Firestore en modo Datastore.
+<Quiz
+  id="m1-l2-q2-es"
+  domain="Dominio 1: Fiabilidad y Fidelidad"
+  question="Un pipeline de streaming en Apache Beam sobre Cloud Dataflow procesa telemetría de sensores IoT. Cargas JSON malformadas provocan excepciones no controladas en el DoFn de análisis, causando fallos continuos en los workers y elevando la latencia del pipeline. ¿Cómo debe modificarse el pipeline para asegurar la fidelidad sin interrumpir el flujo de datos?"
+  options={[
+    "A. Utilizar TaggedOutput de Beam para enrutar los registros malformados a una cola de mensajes no procesables (Dead Letter Queue) que escriba en Cloud Storage, mientras los registros válidos continúan por el pipeline principal.",
+    "B. Capturar la excepción y descartar silenciosamente el registro con 'return None'.",
+    "C. Aumentar el tamaño de máquina de los workers de n2-standard-2 a n2-standard-16.",
+    "D. Cambiar el pipeline de streaming a procesamiento por lotes con un trigger horario en Cloud Composer."
+  ]}
+  correctAnswer="A"
+  explanation="El patrón Dead Letter Queue (DLQ) aísla cargas corruptas mediante TaggedOutput de Beam. Los registros válidos continúan procesándose sin interrupción, mientras que los erróneos se almacenan en GCS para auditoría e inspección técnica."
+  distractors={{
+    B: "Descartar datos en silencio provoca pérdida de información imposible de auditar y viola la fidelidad de datos.",
+    C: "El tamaño de la máquina virtual no soluciona excepciones sintácticas en el código de análisis JSON.",
+    D: "Cambiar a batch introduce 1 hora de retraso, rompiendo los SLAs de tiempo real sin arreglar los datos corruptos."
+  }}
+/>
 
-> **Respuesta Correcta: C**  
-> **Explicación**: Cloud Spanner es la única base de datos globalmente distribuida y horizontalmente escalable que proporciona consistencia externa (ACID estricto) y un SLA de disponibilidad de 99.999% con cero RPO y cero RTO en configuraciones multi-región, impulsado por TrueTime y consenso Paxos. Las réplicas de lectura de Cloud SQL (Opción A) son asíncronas y no soportan escrituras ACID síncronas entre regiones. Cloud Bigtable (Opción B) es un almacén NoSQL que ofrece consistencia eventual entre clusters, no transacciones ACID multi-fila/tabla.
+<Quiz
+  id="m1-l2-q3-es"
+  domain="Dominio 1: Fiabilidad y Fidelidad"
+  question="Un pipeline de liquidación financiera se ejecuta cada mañana en Cloud Composer. Un fallo de red transitorio durante la carga final en BigQuery hace que la tarea de Composer se reintente. Los paneles de finanzas muestran ingresos duplicados para ese día. ¿Cómo debe configurarse el paso de carga para garantizar idempotencia en los reintentos?"
+  options={[
+    "A. Configurar la disposición de escritura del trabajo en WRITE_TRUNCATE acotada a la partición de la fecha específica, o ejecutar una instrucción SQL MERGE idempotente.",
+    "B. Establecer la disposición de escritura de BigQuery en WRITE_APPEND.",
+    "C. Configurar los reintentos de la tarea en 0 en el DAG de Airflow.",
+    "D. Ejecutar las consultas en Cloud SQL en lugar de BigQuery."
+  ]}
+  correctAnswer="A"
+  explanation="Una tarea idempotente produce el mismo resultado final ya sea que se ejecute una o varias veces. Usar WRITE_TRUNCATE sobre la partición diaria o un SQL MERGE con transaction_id reemplaza limpiamente los datos durante reintentos, impidiendo duplicados."
+  distractors={{
+    B: "WRITE_APPEND añade registros de forma aditiva en cada intento, provocando duplicación de datos.",
+    C: "Desactivar reintentos anula la recuperación automática y requiere intervención manual ante caídas transitorias.",
+    D: "Cloud SQL es una base transaccional que no escala a la analítica de liquidaciones de BigQuery."
+  }}
+/>

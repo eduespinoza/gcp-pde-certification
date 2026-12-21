@@ -105,17 +105,63 @@ Bigtable maintains multiple versions of cell data. GC policies dictate automatic
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+---
 
-### Scenario:
-A connected autonomous vehicle manufacturer receives telemetry from 500,000 vehicles every second. Each vehicle transmits GPS location, speed, engine temperature, and diagnostic codes. The ingest system must support over 1,500,000 write operations per second with sub-10ms latency. Analytics engineers periodically query the most recent 24 hours of data for individual vehicle VINs. The data architecture must scale horizontally by adding nodes as the vehicle fleet expands.
+## 🎯 Exam Practice Scenario Checkpoints
 
-**Which Google Cloud service should the data engineer choose for storing this real-time telemetry?**
+<Quiz
+  id="m3-l1-q1"
+  domain="Domain 3: Storing Data"
+  question="A connected autonomous vehicle manufacturer receives telemetry from 500,000 vehicles every second. Each vehicle transmits GPS location, speed, engine temperature, and diagnostic codes. The ingest system must support over 1,500,000 write operations per second with sub-10ms latency. Analytics engineers periodically query the most recent 24 hours of data for individual vehicle VINs. The data architecture must scale horizontally by adding nodes as the vehicle fleet expands. Which Google Cloud service should the data engineer choose for storing this real-time telemetry?"
+  options={[
+    "A. Cloud Spanner with a multi-region configuration.",
+    "B. Cloud SQL for PostgreSQL configured with 10 read replicas.",
+    "C. Cloud Bigtable with an optimized row key prefixing with vehicle VIN and reversed timestamp.",
+    "D. Cloud Firestore in Datastore mode."
+  ]}
+  correctAnswer="C"
+  explanation="Cloud Bigtable is purpose-built for massive write throughput (millions of writes per second), sub-10 millisecond latency, and petabyte-scale horizontal scaling. Structuring the row key with VIN and reversed timestamp allows fast range scans over the most recent 24 hours."
+  distractors={{
+    A: "Cloud Spanner is designed for multi-region relational ACID transactions and costs significantly more per write operation.",
+    B: "Cloud SQL is single-master for writes and cannot sustain 1.5 million write IOPS.",
+    D: "Cloud Firestore is a document store designed for mobile/web app state, not petabyte-scale million-QPS sensor streams."
+  }}
+/>
 
-- **A.** Cloud Spanner with a multi-region configuration.
-- **B.** Cloud SQL for PostgreSQL configured with 10 read replicas.
-- **C.** Cloud Bigtable with an optimized row key starting with `VIN#Timestamp`.
-- **D.** Cloud Firestore in Datastore mode.
+<Quiz
+  id="m3-l1-q2"
+  domain="Domain 3: Storing Data"
+  question="An enterprise stores 200 TB of regulatory audit documents in Cloud Storage. Business rules state: documents are accessed frequently during the first 30 days, accessed once a month between days 31 and 90, accessed once a year between days 91 and 365, and accessed less than once a decade after year 1. What Object Lifecycle Management rules minimize total storage costs?"
+  options={[
+    "A. Transition from Standard to Nearline at 30 days, to Coldline at 90 days, and to Archive at 365 days.",
+    "B. Retain all objects in Standard storage permanently.",
+    "C. Write all objects directly to Archive storage on Day 1.",
+    "D. Delete all objects at 90 days."
+  ]}
+  correctAnswer="A"
+  explanation="Cloud Storage lifecycle management transitions objects between tiers matching access patterns: Standard (active) → Nearline (30-day min) → Coldline (90-day min) → Archive (365-day min), achieving massive cost savings while preserving immediate access."
+  distractors={{
+    B: "Keeping data in Standard storage incurs the highest storage pricing.",
+    C: "Archive storage charges high retrieval fees and imposes a 365-day minimum storage billing period, making active first-month access very expensive.",
+    D: "Deleting objects violates regulatory compliance mandates."
+  }}
+/>
 
-> **Correct Answer: C**  
-> **Explanation**: **Cloud Bigtable** is purpose-built for massive write throughput (millions of writes per second), sub-10 millisecond latency, and petabyte-scale horizontal scaling. A row-key design like `VIN#Timestamp` clusters all events for a given vehicle sequentially, making range scans for the last 24 hours of a vehicle's telemetry lightning-fast. Cloud Spanner (Option A) is designed for multi-region relational ACID workloads and is significantly more expensive per write op. Cloud SQL (Option B) cannot sustain 1.5M writes/second (capped at 64TB and single-master writes).
+<Quiz
+  id="m3-l1-q3"
+  domain="Domain 3: Storing Data"
+  question="A gaming company requires a centralized session cache for active online players. The system must support sub-millisecond read and write latency, support complex key-value data structures (hashes, sets, sorted sets), and provide automated failover across zones in under 30 seconds. Which service should be chosen?"
+  options={[
+    "A. Cloud Memorystore for Redis in the High Availability (Standard) tier.",
+    "B. Cloud Bigtable with HDD disks.",
+    "C. Cloud Storage Multi-Region.",
+    "D. Compute Engine with attached Local SSD."
+  ]}
+  correctAnswer="A"
+  explanation="Cloud Memorystore for Redis provides a fully managed in-memory caching tier with sub-millisecond latency. The Standard tier automatically provisions a cross-zone replica with automatic failover in ~30 seconds."
+  distractors={{
+    B: "Cloud Bigtable provides sub-10ms latency (slower than sub-millisecond RAM), and HDD storage is not suited for low-latency session caching.",
+    C: "Cloud Storage is an object store with 50–100ms latency.",
+    D: "Local SSDs are ephemeral to a single VM, lack cross-zone replication, and lose all data on machine termination."
+  }}
+/>

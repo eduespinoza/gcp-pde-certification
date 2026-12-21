@@ -153,17 +153,61 @@ with DAG(
 
 ---
 
-## 🎯 Exam Practice Scenario Checkpoint
+## 🎯 Exam Practice Scenario Checkpoints
 
-### Scenario:
-A data team maintains an Apache Airflow DAG in Cloud Composer with 40 sensor tasks that wait for partner files to land in an SFTP server throughout the day. Although overall pipeline throughput is low, other critical DAGs in the environment are frequently delayed in a "queued" state, and the Cloud Composer Celery workers show 100% capacity utilization.
+<Quiz
+  id="m5-l2-q1"
+  domain="Domain 5: Operations & Reliability"
+  question="A data team maintains an Apache Airflow DAG in Cloud Composer with 40 sensor tasks that wait for partner files to land on an SFTP server throughout the day. Although overall pipeline throughput is low, other critical DAGs are frequently delayed in a 'queued' state, and Celery workers show 100% capacity utilization. What is the root cause and optimal architectural fix?"
+  options={[
+    "A. The Airflow scheduler has crashed; restart the Cloud Composer environment.",
+    "B. Sensor tasks are running in default `poke` mode, occupying all available worker slots while sleeping; change the sensor mode to `reschedule` so worker slots are released between checks.",
+    "C. GKE node auto-repair is disabling compute instances; turn off GKE auto-repair.",
+    "D. Double the number of BigQuery slots allocated to the project."
+  ]}
+  correctAnswer="B"
+  explanation="By default, Airflow sensors run in `poke` mode, holding onto an active Celery worker slot continuously while sleeping between checks. With 40 sensors waiting simultaneously, worker slots are exhausted and starve critical DAGs. Switching sensors to `mode='reschedule'` releases the worker slot between intervals (or better yet, using Deferrable Operators frees worker slots altogether)."
+  distractors={{
+    A: "If the scheduler had crashed, DAGs would not even be queued; 100% Celery worker saturation confirms worker-slot starvation from blocking sensors.",
+    C: "Disabling GKE auto-repair harms cluster reliability and does not release occupied Airflow sensor worker slots.",
+    D: "BigQuery compute slots have no relationship to Cloud Composer Airflow Celery worker slot exhaustion."
+  }}
+/>
 
-**What is the root cause and the optimal architectural fix?**
+<Quiz
+  id="m5-l2-q2"
+  domain="Domain 5: Operations & Reliability"
+  question="A Cloud Composer pipeline loads daily sales CSVs from GCS into a partitioned BigQuery table `sales.daily_orders` using `GCSToBigQueryOperator` with `write_disposition='WRITE_APPEND'`. After a transient failure, an engineer clicks 'Clear / Rerun' on yesterday's failed DAG run, only to discover duplicate rows in `daily_orders`. How should the engineer redesign the DAG task to guarantee idempotency across retries and backfills?"
+  options={[
+    "A. Target the exact partition decorator (`sales.daily_orders${{ ds_nodash }}`) and set `write_disposition='WRITE_TRUNCATE'` (or execute a BigQuery `MERGE` statement).",
+    "B. Disable retries (`retries=0`) so tasks never rerun after failure.",
+    "C. Run `SELECT DISTINCT *` every Sunday night via Cloud Scheduler.",
+    "D. Switch `write_disposition` to `WRITE_EMPTY` so retries append nothing and fail."
+  ]}
+  correctAnswer="A"
+  explanation="Idempotent pipelines produce the exact same result even when executed multiple times for the same logical execution date (`{{ ds }}`). Targeting the specific partition decorator (`table$YYYYMMDD`) with `WRITE_TRUNCATE` cleanly overwrites only that day's slice without disturbing other partitions or duplicating rows."
+  distractors={{
+    B: "Disabling retries leaves production pipelines fragile against transient network blips and breaks automated recovery.",
+    C: "Rewriting the entire table with `SELECT DISTINCT *` once a week leaves dashboards showing corrupted duplicate revenue totals for up to 7 days.",
+    D: "`WRITE_EMPTY` fails whenever the partition already contains partial data, blocking legitimate automated backfills."
+  }}
+/>
 
-- **A.** The Airflow scheduler has crashed; restart the Cloud Composer environment.
-- **B.** The sensor tasks are running in default `poke` mode, occupying all available worker slots while sleeping; change the sensor mode to `reschedule` so worker slots are released between checks.
-- **C.** GKE node auto-repair is disabling compute instances; turn off GKE auto-repair.
-- **D.** Double the number of BigQuery slots allocated to the project.
-
-> **Correct Answer: B**  
-> **Explanation**: By default, Airflow sensors operate in `poke` mode, which blocks an active worker slot for the entire duration of the wait time (even while sleeping). With 40 sensors polling continuously, all worker slots become exhausted, starving other DAGs and leaving them stuck in the "queued" state. Switching sensors to `mode="reschedule"` causes the sensor task to release its worker slot and sleep until the next interval, freeing worker capacity for other tasks.
+<Quiz
+  id="m5-l2-q3"
+  domain="Domain 5: Operations & Reliability"
+  question="Shortly after deploying 15 new DAG Python files to Cloud Composer's `/dags` GCS bucket, the Airflow UI freezes, DAG parse times spike above 60 seconds, and Cloud SQL CPU jumps to 95%. Inspection of the DAG files reveals that developers wrote `Variable.get(...)` and BigQuery client API calls directly at the top module level outside any `PythonOperator` function. What should you instruct developers to do?"
+  options={[
+    "A. Move all `Variable.get()` lookups into Airflow Jinja templates (`{{ var.value.my_var }}`) or inside task execution functions, eliminating top-level API/DB calls.",
+    "B. Increase the `schedule_interval` from daily to hourly.",
+    "C. Store the DAG Python files in Bigtable instead of Cloud Storage.",
+    "D. Grant `roles/editor` to the Cloud SQL database."
+  ]}
+  correctAnswer="A"
+  explanation="The Airflow scheduler parses every Python file in `/dags` roughly every 30 seconds. Any top-level code (outside operators/callables) executes during every parse cycle, hammering the Airflow metadata database (Cloud SQL) and external APIs. Using Jinja templates (`{{ var.value... }}`) or reading variables inside task callables ensures calls happen only when a task actually runs."
+  distractors={{
+    B: "Changing `schedule_interval` does not stop the scheduler from continuously parsing top-level Python module code every few seconds.",
+    C: "Cloud Composer strictly reads DAG definitions from its synchronized GCS `/dags` folder, not Bigtable.",
+    D: "IAM permissions on Cloud SQL do not alleviate CPU overload caused by constant metadata queries during DAG parsing."
+  }}
+/>

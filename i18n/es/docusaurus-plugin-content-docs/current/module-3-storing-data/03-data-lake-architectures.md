@@ -114,20 +114,61 @@ gcloud dataproc batches submit pyspark gs://my-scripts/cleanse_lake.py \
 
 ---
 
-## 🎯 Punto de Control: Escenario de Práctica para el Examen
+## 🎯 Puntos de Control: Escenarios de Práctica para el Examen
 
-### Escenario:
-Una organización de ciencia de datos almacena 3 PB de datos crudos y curados en formato Apache Parquet en Google Cloud Storage. El Director de Cumplimiento exige que:
-1. Los analistas solo puedan consultar registros relevantes para sus respectivos territorios geográficos de ventas (seguridad a nivel de fila).
-2. Los números de tarjetas de crédito almacenados en los archivos Parquet deben estar enmascarados para los usuarios que no pertenecen al área de finanzas (enmascaramiento de datos a nivel de columna).
-3. Los científicos de datos deben poder continuar ejecutando consultas en Spark y BigQuery sobre los archivos Parquet sin procesar sin duplicar los datos en almacenamiento propietario.
+<Quiz
+  id="m3-l3-q1"
+  domain="Dominio 3: Almacenamiento de Datos"
+  question="Una organización de ciencia de datos almacena 3 PB de datos crudos y curados en formato Apache Parquet en Google Cloud Storage. El Director de Cumplimiento exige que: 1) Los analistas solo puedan consultar registros relevantes para sus territorios geográficos (seguridad a nivel de fila), 2) Los números de tarjetas de crédito estén enmascarados para usuarios fuera de finanzas (enmascaramiento a nivel de columna), y 3) Los científicos de datos puedan seguir ejecutando Spark y BigQuery sin duplicar datos en almacenamiento propietario. ¿Qué arquitectura cumple todos los requisitos?"
+  options={[
+    "A. Ingestar todos los archivos Parquet en tablas administradas estándar de BigQuery y eliminar los archivos de GCS.",
+    "B. Implementar tablas BigLake sobre los archivos Parquet en GCS, definir políticas de acceso a nivel de fila en BigQuery y aplicar policy tags de taxonomía de Dataplex para el enmascaramiento a nivel de columna.",
+    "C. Crear buckets de GCS separados para cada territorio geográfico y duplicar los archivos filtrados usando Cloud Functions.",
+    "D. Depender de permisos de archivo POSIX en Cloud Storage para restringir el acceso a directorios."
+  ]}
+  correctAnswer="B"
+  explanation="BigLake extiende la gobernanza empresarial de BigQuery—incluyendo Seguridad a Nivel de Fila (RLS), Seguridad a Nivel de Columna (CLS) y enmascaramiento dinámico de datos—directamente a formatos de tablas abiertas (Parquet, ORC, Iceberg) en Cloud Storage sin copiar los datos, permitiendo que Spark y BigQuery compartan una vista gobernada."
+  distractors={{
+    A: "Mover los datos únicamente a tablas administradas de BigQuery y eliminar Parquet en GCS viola el requisito de consultar archivos abiertos en GCS con Spark sin duplicación.",
+    C: "Dividir buckets manualmente y duplicar copias filtradas con Cloud Functions genera enorme redundancia de almacenamiento, errores de consistencia y no puede enmascarar columnas dinámicamente.",
+    D: "Cloud Storage es un almacenamiento de objetos sin permisos de directorio POSIX ni evaluación a nivel de fila o columna."
+  }}
+/>
 
-**¿Qué arquitectura cumple con todos los requisitos de cumplimiento y consulta?**
+<Quiz
+  id="m3-l3-q2"
+  domain="Dominio 3: Almacenamiento de Datos"
+  question="Un lakehouse financiero almacena archivos Parquet con particionamiento Hive en Cloud Storage siguiendo gs://lake-bucket/transactions/year=2026/month=11/day=20/*.parquet. Al consultar un solo día de transacciones mediante tablas externas BigLake en BigQuery, las consultas escanean todo el bucket de 500 TB en lugar de solo los archivos de ese día. ¿Qué cambio de configuración corrige esto?"
+  options={[
+    "A. Renombrar las carpetas para eliminar la sintaxis clave=valor de Hive.",
+    "B. Especificar hive_partition_uri_prefix y configurar hive_partitioning_mode en la definición de la tabla externa BigLake.",
+    "C. Mover todos los archivos a la clase Cloud Storage Archive para que el escaneo de metadatos sea más rápido.",
+    "D. Habilitar BigQuery BI Engine sin cambiar la definición de la tabla externa."
+  ]}
+  correctAnswer="B"
+  explanation="Al definir una tabla BigLake o externa sobre directorios particionados en formato Hive, debes especificar hive_partitioning_mode (AUTO o CUSTOM) junto con hive_partition_uri_prefix (la ruta raíz antes de los segmentos clave=valor). Esto registra year, month y day como columnas virtuales de partición para que BigQuery pode prefijos no coincidentes en GCS antes de leer archivos Parquet."
+  distractors={{
+    A: "Eliminar la sintaxis clave=valor rompe por completo la detección de particionamiento Hive.",
+    C: "La clase de almacenamiento (Standard vs Archive) no realiza poda de rutas y Archive añade tarifas de recuperación.",
+    D: "BI Engine acelera consultas en tablas/subconsultas cacheadas pero no corrige la falta de metadatos de poda de particiones en escaneos externos de GCS."
+  }}
+/>
 
-- **A.** Ingestar todos los archivos Parquet en tablas administradas estándar de BigQuery y eliminar los archivos de GCS.
-- **B.** Implementar tablas BigLake sobre los archivos Parquet en GCS, definir políticas de acceso a nivel de fila en BigQuery y aplicar policy tags de taxonomía de Dataplex para el enmascaramiento a nivel de columna.
-- **C.** Crear buckets de GCS separados para cada territorio geográfico y duplicar los archivos filtrados usando Cloud Functions.
-- **D.** Depender de permisos de archivo POSIX en Cloud Storage para restringir el acceso a directorios.
-
-> **Respuesta Correcta: B**  
-> **Explicación**: **BigLake** extiende la gobernanza empresarial de BigQuery—incluyendo Seguridad a Nivel de Fila (RLS), Seguridad a Nivel de Columna (CLS) y enmascaramiento dinámico de datos—directamente a formatos de tablas abiertas (Parquet, ORC, Iceberg) en Cloud Storage sin copiar los datos a BigQuery. Cloud Storage por sí solo (Opciones C y D) solo soporta ACLs/IAM a nivel de bucket u objeto y no puede evaluar filtros de fila ni máscaras de columna.
+<Quiz
+  id="m3-l3-q3"
+  domain="Dominio 3: Almacenamiento de Datos"
+  question="Una empresa minorista mantiene un data lake abierto en Cloud Storage y desea transacciones ACID, evolución de esquemas y reversiones de time-travel sobre archivos en GCS, mientras permite que BigQuery, Spark y Trino lean y escriban las mismas tablas indistintamente sin bloqueo de proveedor. ¿En qué formato de tabla y capacidad de GCP deben estandarizarse?"
+  options={[
+    "A. Archivos CSV crudos almacenados con Cloud Storage Object Versioning habilitado.",
+    "B. Tablas BigLake para Apache Iceberg almacenadas en Cloud Storage.",
+    "C. Archivos JSON lines sin comprimir consultados mediante vistas federadas estándar de BigQuery.",
+    "D. Snapshots de Cloud Bigtable exportados diariamente a Avro."
+  ]}
+  correctAnswer="B"
+  explanation="Apache Iceberg es un formato de tabla abierto que proporciona transacciones ACID, evolución de particiones, evolución de esquemas y time travel sobre almacenamiento de objetos. BigQuery soporta tablas BigLake para Apache Iceberg, permitiendo a BigQuery, Spark y otros motores abiertos leer y escribir archivos Parquet abiertos en GCS con semántica de data warehouse."
+  distractors={{
+    A: "CSV con Object Versioning en GCS no provee transacciones ACID a nivel de tabla, evolución de esquemas ni snapshots de metadatos multi-motor.",
+    C: "Los archivos JSON lines carecen de compresión columnar, consistencia transaccional ACID y aislamiento de snapshots.",
+    D: "Las exportaciones diarias a Avro desde Bigtable son instantáneas estáticas y no ofrecen capacidades transaccionales de lectura/escritura en lakehouse abierto."
+  }}
+/>
