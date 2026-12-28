@@ -107,6 +107,11 @@ const config = {
             position: 'left',
           },
           {
+            to: '/exam-simulator',
+            label: 'Exam Simulator',
+            position: 'left',
+          },
+          {
             to: '/docs/exam-prep/mock-exam-1',
             label: 'Mock Exams',
             position: 'left',

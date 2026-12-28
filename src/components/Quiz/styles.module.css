@@ -216,3 +216,57 @@
   font-weight: 700;
   color: #ea4335;
 }
+
+.multiBadge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.22rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(251, 188, 4, 0.16);
+  color: #fbbc04;
+  border: 1px solid rgba(251, 188, 4, 0.4);
+}
+
+.diffBadge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: var(--ifm-background-color, #181a1f);
+  border: 1px solid var(--ifm-color-emphasis-300, #3e4451);
+  opacity: 0.85;
+}
+
+.codeBlock {
+  background: #14171f;
+  color: #e6edf3;
+  border: 1px solid #2d3340;
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.1rem;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.83rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.examTipBox {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 8px;
+  background: rgba(251, 188, 4, 0.1);
+  border-left: 3px solid #fbbc04;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.docLink {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--ifm-color-emphasis-200, #333842);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

@@ -7,21 +7,32 @@ export default function Quiz({
   question,
   options = [],
   correctAnswer,
+  correctAnswers,
   explanation,
+  examTip,
+  codeSnippet,
+  docUrl,
   distractors = {},
   domain,
+  difficulty,
 }) {
   const { i18n } = useDocusaurusContext();
   const currentLocale = i18n?.currentLocale || 'en';
   const isEs = currentLocale === 'es';
 
-  const [selected, setSelected] = useState(null);
+  const normalizedCorrect = Array.isArray(correctAnswers) && correctAnswers.length > 0
+    ? correctAnswers.map((a) => String(a).trim().toUpperCase())
+    : [String(correctAnswer || 'A').trim().toUpperCase()];
+
+  const isMulti = normalizedCorrect.length > 1;
+  const requiredCount = normalizedCorrect.length;
+
+  const [selected, setSelected] = useState([]);
   const [submitted, setSubmitted] = useState(false);
 
-  // Normalize options array: handles ['A. text', 'B. text'] or [{label: 'A', text: '...'}] or plain array
   const parsedOptions = options.map((opt, idx) => {
     if (typeof opt === 'string') {
-      const match = opt.match(/^([A-D])\.\s*(.*)$/);
+      const match = opt.match(/^([A-E])\.\s*(.*)$/);
       if (match) {
         return { label: match[1], text: match[2] };
       }
@@ -31,31 +42,49 @@ export default function Quiz({
     return opt;
   });
 
-  const correctLabel = String(correctAnswer).trim().toUpperCase();
-
   const handleSelect = (label) => {
-    if (!submitted) {
-      setSelected(label);
+    if (submitted) return;
+    if (isMulti) {
+      setSelected((prev) => {
+        if (prev.includes(label)) return prev.filter((l) => l !== label);
+        if (prev.length >= requiredCount) return [...prev.slice(1), label];
+        return [...prev, label];
+      });
+    } else {
+      setSelected([label]);
     }
   };
 
   const handleSubmit = () => {
-    if (selected && !submitted) {
+    if (selected.length >= requiredCount && !submitted) {
       setSubmitted(true);
     }
   };
 
   const handleReset = () => {
-    setSelected(null);
+    setSelected([]);
     setSubmitted(false);
   };
 
-  const isCorrect = submitted && selected === correctLabel;
+  const isCorrect =
+    submitted &&
+    selected.length === normalizedCorrect.length &&
+    [...selected].sort().every((v, i) => v === [...normalizedCorrect].sort()[i]);
+
+  const correctLabelDisplay = normalizedCorrect.join(', ');
 
   return (
     <div className={styles.quizContainer} id={id}>
       <div className={styles.header}>
-        {domain && <span className={styles.domainBadge}>{domain}</span>}
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          {domain && <span className={styles.domainBadge}>{domain}</span>}
+          {isMulti && (
+            <span className={styles.multiBadge}>
+              {isEs ? `Elige ${requiredCount}` : `Choose ${requiredCount}`}
+            </span>
+          )}
+          {difficulty && <span className={styles.diffBadge}>{difficulty}</span>}
+        </div>
         {submitted && (
           <span
             className={`${styles.statusBadge} ${
@@ -67,17 +96,20 @@ export default function Quiz({
                 ? '✅ ¡Correcto!'
                 : '✅ Correct!'
               : isEs
-              ? `❌ Incorrecto (Opción Correcta: ${correctLabel})`
-              : `❌ Incorrect (Correct Option: ${correctLabel})`}
+              ? `❌ Incorrecto (Correcta: ${correctLabelDisplay})`
+              : `❌ Incorrect (Correct: ${correctLabelDisplay})`}
           </span>
         )}
       </div>
 
       <div className={styles.questionText}>{question}</div>
 
+      {codeSnippet && <pre className={styles.codeBlock}>{codeSnippet}</pre>}
+
       <div className={styles.optionsList}>
         {parsedOptions.map((opt) => {
-          const isThisSelected = selected === opt.label;
+          const isThisSelected = selected.includes(opt.label);
+          const isThisCorrect = normalizedCorrect.includes(opt.label);
           let itemClass = styles.optionItem;
 
           if (!submitted && isThisSelected) {
@@ -85,9 +117,9 @@ export default function Quiz({
           }
 
           if (submitted) {
-            if (opt.label === correctLabel) {
+            if (isThisCorrect) {
               itemClass += ` ${styles.optionCorrect}`;
-            } else if (isThisSelected && opt.label !== correctLabel) {
+            } else if (isThisSelected && !isThisCorrect) {
               itemClass += ` ${styles.optionIncorrect}`;
             }
           }
@@ -101,6 +133,7 @@ export default function Quiz({
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
                   handleSelect(opt.label);
                 }
               }}
@@ -117,7 +150,7 @@ export default function Quiz({
           <button
             className={styles.submitBtn}
             onClick={handleSubmit}
-            disabled={!selected}
+            disabled={selected.length < requiredCount}
           >
             {isEs ? 'Enviar Respuesta' : 'Submit Answer'}
           </button>
@@ -134,11 +167,18 @@ export default function Quiz({
             <span>💡</span>
             <span>
               {isEs
-                ? `Justificación Arquitectónica (Opción ${correctLabel})`
-                : `Architectural Rationale (Option ${correctLabel})`}
+                ? `Justificación Arquitectónica (${correctLabelDisplay})`
+                : `Architectural Rationale (${correctLabelDisplay})`}
             </span>
           </div>
           <div className={styles.explanationBody}>{explanation}</div>
+
+          {examTip && (
+            <div className={styles.examTipBox}>
+              <strong>{isEs ? '🎯 Señal de Examen: ' : '🎯 Exam Signal: '}</strong>
+              {examTip}
+            </div>
+          )}
 
           {distractors && Object.keys(distractors).length > 0 && (
             <div className={styles.distractorContainer}>
@@ -152,10 +192,20 @@ export default function Quiz({
               </div>
               {Object.entries(distractors).map(([lbl, reason]) => (
                 <div key={lbl} className={styles.distractorItem}>
-                  <span className={styles.distractorLabel}>• Opción {lbl}: </span>
+                  <span className={styles.distractorLabel}>
+                    • {isEs ? 'Opción' : 'Option'} {lbl}:{' '}
+                  </span>
                   <span>{reason}</span>
                 </div>
               ))}
+            </div>
+          )}
+
+          {docUrl && (
+            <div className={styles.docLink}>
+              <a href={docUrl} target="_blank" rel="noopener noreferrer">
+                {isEs ? '📖 Documentación Oficial de Google Cloud ↗' : '📖 Official Google Cloud Docs ↗'}
+              </a>
             </div>
           )}
         </div>
